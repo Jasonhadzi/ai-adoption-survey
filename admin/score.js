@@ -33,21 +33,19 @@
 
     // ---- Problem
     let problem = 0;
-    problem += { '6+': 3, '3-5': 2, none: 2, '1-2': 1 }[a.q12] || 0;
-    if (a.idp3 === 'manual') problem += 2;
+    problem += { manual: 2, mix: 1 }[a.idp3] || 0;
     const q22Limits = a.q22 === 'most' || a.q22 === 'some';
+    if (a.q22 === 'no') problem += 2;
     if (a.q14 === 'allornone') problem += q22Limits ? 3 : 1;
-    if (a.q15 === 'yes') problem += 2;
     problem += { never: 3, '1y+': 2, '3-12m': 1 }[a.q16] || 0;
     problem += { '7+': 3, '4-6': 2, '2-3': 1 }[a.q23] || 0;
-    problem += { '20h+': 3, '5-20h': 2, '1-5h': 1 }[a.acc1] || 0;
+    // Hours grow with headcount, so big companies get at most 1 point (as in fit()).
+    problem += Math.min({ '20h+': 3, '5-20h': 2, '1-5h': 1 }[a.acc1] || 0, ['501-2000', '2000+'].includes(a.q2) ? 1 : 3);
     problem += { mostly: 3, some: 2, slow: 2 }[a.q24] || 0;
-    problem += { couldnt: 3, week: 2 }[a.q25] || 0;
-    problem += { no: 2, outdated: 1 }[a.q26] || 0;
     if (has(a.q27, 'spreadsheets')) problem += 2;
     if (has(a.q27, 'putoff')) problem += 1;
     if (has(a.q27, 'people_tool', 'settings')) problem += 1;
-    const problemBar = path === 'connected' ? 9 : 5;
+    const problemBar = path === 'connected' ? 8 : 5;
 
     // ---- Profile (max 10)
     let profile = 0;
@@ -55,7 +53,8 @@
     profile += { '50-200': 3, '201-500': 3, '11-49': 2, '501-2000': 2 }[a.q2] || 0;
     const teams = Object.values(a.q4 || {}).filter((r) => has(r, 'uses', 'held')).length;
     profile += Math.min(teams, 2);
-    if (a.q11 === 'yes' || (a.idp8 || []).filter((v) => v !== 'unsure').length >= 2) profile += 1;
+    const aiKinds = (a.idp8 || []).filter((v) => v !== 'unsure').length;
+    if (aiKinds >= 2) profile += 1;
     const decidesMatch = a.q1 && a.q1 !== 'other' && a.q30 === a.q1;
     if (decidesMatch) profile += 2;
 
@@ -63,28 +62,28 @@
     let vis = 0;
     if (a.q14 === DOUBT) vis++;
     if (a.q22 === DOUBT) vis++;
-    if (a.q26 === DOUBT) vis++;
+    if (a.idp3 === DOUBT) vis++;
     if (a.q16 === 'never') vis++;
-    if (a.q25 === 'couldnt') vis++;
-    if (a.q26 === 'no' && path === 'connected') vis++;
+    vis += ['people', 'ai'].filter((r) => a.q7 && (a.q7[r] === 'na' || a.q7[r] === 'cant')).length;
     const lowVisibility = vis >= 2;
 
     // ---- Confidence gap (AI users only)
     const confident = (row) => a.q7 && (a.q7[row] === 'complete' || a.q7[row] === 'mostly');
     let gapAI = false, gapPeople = false;
     if (path !== 'noai') {
-      gapAI = confident('ai') && (a.q14 === DOUBT || a.q26 === DOUBT || a.q16 === 'never' || a.q26 === 'no');
-      gapPeople = confident('people') && (a.q22 === DOUBT || a.q24 === 'some' || a.q24 === 'mostly' || a.q25 === 'couldnt');
+      gapAI = confident('ai') && (a.q14 === DOUBT || a.q16 === 'never' || has(a.q20, 'leak', 'changed'));
+      gapPeople = confident('people') && (a.q22 === DOUBT || a.q24 === 'some' || a.q24 === 'mostly');
     }
 
     // ---- A or B (connected only)
     let label = 'not readable', aAI = null, aGen = null, b = null;
     if (path === 'connected') {
-      aAI = (a.q12 === '3-5' || a.q12 === '6+' || a.idp3 === 'manual' ? 1 : 0) + (a.q15 === 'yes' ? 1 : 0) + (a.q16 === '1y+' || a.q16 === 'never' ? 1 : 0);
+      // A: too many rules in too many places. B: no way to limit AI to part of a system.
+      aAI = (a.idp3 === 'manual' || a.idp3 === 'mix' ? 1 : 0) + (a.q16 === '1y+' || a.q16 === 'never' ? 1 : 0) + (aiKinds >= 2 ? 1 : 0);
       aGen = (a.q23 === '4-6' || a.q23 === '7+' ? 1 : 0) + (a.q24 === 'some' || a.q24 === 'mostly' ? 1 : 0)
         + (has(a.q27, 'spreadsheets') ? 1 : 0) + (has(a.q27, 'putoff') ? 1 : 0)
         + (a.acc1 === '5-20h' || a.acc1 === '20h+' ? 1 : 0);
-      b = (a.q12 === 'none' ? 1 : 0) + (a.q14 === 'allornone' && q22Limits ? 1 : 0)
+      b = (has(a.idp7, 'personal', 'shared') ? 1 : 0) + (a.q14 === 'allornone' && q22Limits ? 1 : 0)
         + (has(a.q19, 'refused') ? 1 : 0) + (has(a.q19, 'stopped', 'keptaway', 'lessdata') ? 1 : 0);
       if (aAI >= 2 && b >= 2) label = 'Both';
       else if (aAI >= 2 && b <= 1) label = 'A-led';
@@ -96,26 +95,32 @@
     const incident = has(a.q20, 'leak', 'changed');
     const proof = q21 === 4 || incident || (has(a.q27, 'ai_bought') && spendNamed);
     const meetsRule3 = behaviour >= 7 && proof;
-    const sizeOut = a.q2 === '1-10' || a.q2 === '2000+';
+    // Companies of 1 to 10 people can be interviewed when they show real pain.
+    const sizeOut = a.q2 === '2000+';
     const aiContact = path !== 'noai' || a.q18 === 'yes'
+      || has(a.q19, 'delayed', 'stopped', 'refused', 'keptaway', 'lessdata', 'review', 'deal')
       || Object.values(a.q4 || {}).some((r) => has(r, 'held'))
       || has(a.q5, 'worry_staff', 'worry_ai', 'legal');
     let decision, why = [];
     if (a.q31 === 'no') { decision = 'No invite'; why.push('said no thanks'); }
-    else if (meetsRule3 && !sizeOut) {
+    // Hypothesis A route: lots of access pain plus a strong story, even without AI events.
+    // The story counts when it was asked; people who never saw Q21 go on the points alone.
+    else if ((meetsRule3 || (problem >= problemBar + 3 && (q21 === 4 || !a.q21))) && !sizeOut) {
       decision = 'Interview now';
-      if (a.q2 === '11-49') why.push('11-49 group');
+      if (!meetsRule3) why.push('strong access pain and story');
+      if (a.q2 === '11-49' || a.q2 === '1-10') why.push(a.q2 + ' people');
     } else {
       const moved = (meetsRule3 && sizeOut) || (behaviour >= 7 && !proof);
-      if (meetsRule3 && sizeOut) why.push('size outside 11-2,000');
+      if (meetsRule3 && sizeOut) why.push('over 2,000 people');
       if (behaviour >= 7 && !proof) why.push('no proof point yet');
       const maybe = moved || behaviour >= 3 || problem >= problemBar || lowVisibility;
-      decision = maybe && aiContact ? 'Maybe' : 'Not now';
+      // No AI yet but real access pain still earns a Maybe (hypothesis A).
+      decision = maybe && (aiContact || problem >= problemBar) ? 'Maybe' : 'Not now';
     }
     const serious = has(a.q19, 'stopped', 'refused', 'keptaway', 'deal') || incident;
     const strongCount = (serious ? 1 : 0) + (q21 === 4 ? 1 : 0) + (has(a.q27, 'ai_bought') && spendNamed ? 1 : 0);
     const strongest = decision === 'Interview now' && strongCount >= 2;
-    if (q21 === null && (path !== 'noai' || a.q18 === 'yes')) why.push('story not scored yet');
+    if (q21 === null && a.q21) why.push('story not scored yet');
     if (has(a.q27, 'ai_bought') && opts.spendNamed == null) why.push('Q28 not judged yet');
 
     return {

@@ -137,30 +137,8 @@
         { v: 'unsure', label: 'Not sure', exclusive: true },
       ],
     },
-    q11: {
-      text: 'Do any of them take actions on their own, like sending emails, updating records or placing orders?',
-      type: 'single',
-      layout: 'row',
-      options: [
-        { v: 'yes', label: 'Yes' },
-        { v: 'no', label: 'No, they only read or draft' },
-        NOT_SURE,
-      ],
-    },
-    q12: {
-      text: 'How many separate things had to be set up or changed so it could get in?',
-      help: 'For example a new login, a new access level, or opening up a folder.',
-      type: 'single',
-      options: [
-        { v: 'none', label: 'None; it used the access of the person who connected it' },
-        { v: '1-2', label: '1 or 2' },
-        { v: '3-5', label: '3 to 5' },
-        { v: '6+', label: '6 or more' },
-        NOT_SURE,
-      ],
-    },
     q14: {
-      text: 'Could you limit it to only part of a system?',
+      text: 'Think of the last AI tool you connected to a system. Could you limit it to only part of that system?',
       help: "For example, only some clients' records, or no salary columns.",
       type: 'single',
       options: [
@@ -171,16 +149,6 @@
         { v: 'unsure_doubt', label: 'Not sure, I doubt anyone here knows' },
       ],
     },
-    q15: {
-      text: 'Since it was first connected, has any of your AI tools been given more access than it started with?',
-      type: 'single',
-      layout: 'row',
-      options: [
-        { v: 'yes', label: 'Yes' },
-        { v: 'no', label: 'No' },
-        NOT_SURE,
-      ],
-    },
     q16: {
       text: 'When did anyone last check what your AI tools can access?',
       type: 'single',
@@ -188,7 +156,7 @@
         { v: '0-3m', label: 'In the last 3 months' },
         { v: '3-12m', label: '3 to 12 months ago' },
         { v: '1y+', label: 'More than a year ago' },
-        { v: 'never', label: 'Never, and some were connected more than 3 months ago' },
+        { v: 'never', label: 'Never, and some have been connected for more than 3 months' },
         { v: 'notyet', label: 'Not yet, all our AI tools were connected in the last 3 months' },
         NOT_SURE,
       ],
@@ -236,7 +204,7 @@
     },
     q20: {
       text: 'In the last 12 months, has an AI tool done any of these, as far as you know?',
-      help: 'No details needed.',
+      help: 'Count what an AI tool did through its own access, not information someone pasted into it. No details needed.',
       type: 'multi',
       options: [
         { v: 'leak', label: "Seen or shared data it shouldn't have" },
@@ -289,7 +257,7 @@
       ],
     },
     q24: {
-      text: 'And the last person who changed role or left in the last 2 years: what happened to their access?',
+      text: 'Think of the last person who changed role or left in the last 2 years. What happened to their access?',
       type: 'single',
       options: [
         { v: 'week', label: 'Removed or updated within a week' },
@@ -404,29 +372,6 @@
         { v: 'unsure', label: 'Not sure', exclusive: true },
       ],
     },
-    q25: {
-      text: 'In the last 2 years, the last time someone (an auditor, customer, investor or your board) asked who can see which data, how long did it take to answer?',
-      type: 'single',
-      options: [
-        { v: 'sameday', label: 'The same day' },
-        { v: 'days', label: 'A few days' },
-        { v: 'week', label: 'More than a week' },
-        { v: 'couldnt', label: "We couldn't fully answer" },
-        { v: 'nobody', label: 'Nobody has asked' },
-        NOT_SURE,
-      ],
-    },
-    q26: {
-      text: 'Is there a list of every AI tool your company uses and what data each one can reach?',
-      type: 'single',
-      options: [
-        { v: 'current', label: "Yes, and it's up to date" },
-        { v: 'outdated', label: "Yes, but it's out of date" },
-        { v: 'no', label: 'No' },
-        { v: 'unsure_someone', label: 'Not sure, someone here would know' },
-        { v: 'unsure_doubt', label: 'Not sure, I doubt anyone here knows' },
-      ],
-    },
     q27: {
       text: 'In the last 12 months, what have you done to control what people or AI tools can access?',
       help: 'Tick all that apply.',
@@ -498,9 +443,12 @@
   // Per-question visibility inside a screen.
   const SHOW = {
     q6: (a) => realBlockers(a).length >= 2,
+    q18: (a) => path(a) === 'noai',
+    q20: (a) => usesAI(a),
+    q14: (a) => path(a) === 'connected',
+    q16: (a) => path(a) === 'connected',
     name: (a) => a.q31 !== 'no',
     contact: (a) => a.q31 !== 'no',
-    q26: (a) => usesAI(a),
     q28: (a) => (a.q27 || []).some((v) => v === 'ai_bought' || v === 'people_tool'),
     idp2o: (a) => (a.idp2 || []).includes('other'),
     idp3: (a) => usesSSO(a),
@@ -515,31 +463,95 @@
     return out;
   }
 
+  const AI_TERMS = '"AI tool" means any AI product your company uses, such as ChatGPT, Copilot or AI inside your CRM, accounting or booking software. An "agent" is an AI tool that takes actions on its own, like sending emails, updating records or placing orders.';
+
+  // Part 1 is a short screener everyone answers and sends.
+  // Part 2 opens straight after it, only for people the fit rule below picks.
   const SCREENS = [
-    { id: 'about', title: 'About you and your company', questions: ['q1', 'q2', 'q3'] },
-    { id: 'teams', title: 'AI at your company', intro: '"AI tool" means any AI product your company uses, such as ChatGPT, Copilot or AI inside your CRM, accounting or booking software. An "agent" is an AI tool that takes actions on its own, like sending emails, updating records or placing orders.', questions: ['q4'] },
-    { id: 'blockers', title: 'What slowed AI down, if anything', questions: ['q5', 'q6'] },
-    { id: 'today', title: 'Where things stand', questions: ['q7', 'q8'] },
-    { id: 'connected', title: 'Your connected AI tools', questions: ['q9', 'idp8', 'q11'], show: (a) => path(a) === 'connected' },
-    { id: 'recent', title: 'The most recent AI tool you connected', intro: 'Think of the last AI tool you connected to a system or data.', questions: ['q12', 'q14'], show: (a) => path(a) === 'connected' },
-    { id: 'overtime', title: 'Your AI tools over time', questions: ['q15', 'q16'], show: (a) => path(a) === 'connected' },
-    { id: 'paste', title: 'Copying and pasting into AI', questions: ['q17'], show: (a) => path(a) === 'paste' },
-    { id: 'noai', title: 'AI and company data', questions: ['q18'], show: (a) => path(a) === 'noai' },
-    { id: 'events', title: 'The last 12 months', questions: ['q19', 'q20'], show: seesPart5 },
-    { id: 'story', title: 'One recent example', questions: ['q21'], show: seesPart5 },
-    { id: 'people', title: 'Access for people', questions: ['q22', 'q23', 'acc1', 'q24'] },
-    { id: 'signin', title: 'Logins and access systems', questions: ['idp1', 'idp2', 'idp2o', 'idp3', 'idp4'] },
-    { id: 'systems', title: 'Your systems', questions: ['idp5', 'idp6', 'idp7'] },
-    { id: 'tracking', title: 'Keeping track of access', questions: ['q25', 'q26', 'q27', 'q28'] },
-    { id: 'decisions', title: 'Last few', questions: ['q30', 'q31', 'name', 'contact'] },
+    { id: 'about', part: 1, title: 'About you and your company', questions: ['q1', 'q2', 'q3'] },
+    { id: 'today', part: 1, title: 'AI and your company data', intro: AI_TERMS, questions: ['q8', 'q18', 'q7', 'q14', 'q16'] },
+    { id: 'events', part: 1, title: 'The last 12 months', questions: ['q19', 'q20'], show: seesPart5 },
+    { id: 'people', part: 1, title: 'Access for people', questions: ['q22', 'acc1', 'q24'] },
+    { id: 'decisions', part: 1, title: 'A short call', questions: ['q31', 'name', 'contact'] },
+
+    { id: 'teams', part: 2, title: 'AI in each team', questions: ['q4'] },
+    { id: 'blockers', part: 2, title: 'What slowed AI down, if anything', questions: ['q5', 'q6'] },
+    { id: 'connected', part: 2, title: 'Your connected AI tools', questions: ['q9', 'idp8'], show: (a) => path(a) === 'connected' },
+    { id: 'paste', part: 2, title: 'Copying and pasting into AI', questions: ['q17'], show: (a) => path(a) === 'paste' },
+    { id: 'story', part: 2, title: 'One recent example', questions: ['q21'], show: seesPart5 },
+    { id: 'signin', part: 2, title: 'Logins and access systems', questions: ['q23', 'idp1', 'idp2', 'idp2o', 'idp3', 'idp4'] },
+    { id: 'systems', part: 2, title: 'Your systems', questions: ['idp5', 'idp6', 'idp7'] },
+    { id: 'tracking', part: 2, title: 'Keeping track of access', questions: ['q27', 'q28', 'q30'] },
   ];
+
+  // ---- Who goes on to Part 2. Uses Part 1 answers only.
+  // Events that show access already blocked or hurt AI work. One is enough.
+  const HARD_EVENTS = ['stopped', 'refused', 'keptaway', 'deal'];
+  const BIG = ['501-2000', '2000+'];
+  // Points for signs of real pain with access, for people or AI.
+  function fitPoints(a) {
+    let p = 0;
+    let q19 = 0;
+    for (const v of a.q19 || []) {
+      if (HARD_EVENTS.includes(v)) q19 += 3;
+      else if (['delayed', 'lessdata', 'review'].includes(v)) q19 += 2;
+    }
+    p += Math.min(q19, 6);
+    const q20 = a.q20 || [];
+    if (q20.includes('leak') || q20.includes('changed')) p += 3;
+    else if (q20.includes('close')) p += 2;
+    // The last AI tool could only get all of a system or none of it (hypothesis B).
+    if (a.q14 === 'allornone') p += 3;
+    else if (a.q14 === 'yes_didnt') p += 1;
+    // Nobody has checked what the AI tools can reach in over a year.
+    p += { never: 2, '1y+': 1 }[a.q16] || 0;
+    const q7 = a.q7 || {};
+    p += Math.min(['people', 'ai'].filter((r) => ['gaps', 'cant'].includes(q7[r])).length, 2);
+    p += { no: 2, some: 1 }[a.q22] || 0;
+    // Hours grow with headcount, so big companies get less credit for them.
+    p += Math.min({ '20h+': 3, '5-20h': 2, '1-5h': 1 }[a.acc1] || 0, BIG.includes(a.q2) ? 1 : 3);
+    p += { mostly: 2, some: 2, slow: 1 }[a.q24] || 0;
+    // Not knowing counts a little, once.
+    const unsure = ['people', 'ai'].some((r) => q7[r] === 'na') || [a.q22, a.q14].includes('unsure_doubt');
+    if (unsure) p += 1;
+    return p;
+  }
+  // Has AI and company data actually met at this company?
+  const aiContact = (a) => usesAI(a) || a.q18 === 'yes' || (a.q19 || []).some((v) => v !== 'none' && v !== 'other_reason');
+  // Part 2 is for people with real pain, whether or not they want a call:
+  // one hard event, or enough points with AI contact, or a lot of points either way.
+  function fit(a) {
+    if ((a.q19 || []).some((v) => HARD_EVENTS.includes(v))) return true;
+    if ((a.q20 || []).some((v) => v === 'leak' || v === 'changed')) return true;
+    const p = fitPoints(a);
+    return (p >= 5 && aiContact(a)) || p >= 7;
+  }
+
+  // Rough seconds to read and answer each question, for the times people see.
+  // Longer lists take longer to read.
+  function secondsFor(id) {
+    const q = Q[id];
+    const n = (q.options || []).length;
+    switch (q.type) {
+      case 'single': return 8 + 1.5 * n;
+      case 'select': return 15;
+      case 'multi': return 8 + 2.5 * n;
+      case 'grid-single': case 'grid-multi': return 12 + 1.5 * q.rows.length * q.cols.length;
+      case 'longtext': return 75;
+      case 'text': return 20;
+      default: return 15;
+    }
+  }
+  // Follow-ups that appear only after an answer. Counted in time estimates
+  // for screens not reached yet, so the estimate doesn't grow later.
+  const LIKELY_FOLLOWUPS = ['q6', 'idp3', 'name', 'contact'];
 
   const isRequired = (id, a) => {
     if (id === 'name' || id === 'contact') return wantsCall(a);
     return !Q[id].optional;
   };
 
-  const api = { Q, SCREENS, SHOW, REAL_BLOCKERS, path, realBlockers, usesAI, seesPart5, wantsCall, derive, isRequired, usesSSO, VERSION: 'v14' };
+  const api = { Q, SCREENS, SHOW, REAL_BLOCKERS, path, realBlockers, usesAI, seesPart5, wantsCall, derive, isRequired, usesSSO, fit, fitPoints, aiContact, secondsFor, LIKELY_FOLLOWUPS, VERSION: 'v15' };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SURVEY = api;
 })(typeof window !== 'undefined' ? window : globalThis);

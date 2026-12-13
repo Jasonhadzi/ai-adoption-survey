@@ -13,6 +13,9 @@ create table if not exists public.responses (
   contact          text,
   wants_call       text,
   lang             text,
+  session_id       uuid,
+  stage            text,
+  fit              boolean,
   answers          jsonb not null,
   duration_seconds integer,
   user_agent       text,
@@ -28,6 +31,12 @@ create table if not exists public.responses (
 
 -- Safe to run again on a table made by an earlier version: adds what's new.
 alter table public.responses add column if not exists lang text;
+-- v15: Part 1 and Part 2 are separate rows that share a session_id.
+alter table public.responses add column if not exists session_id uuid;
+alter table public.responses add column if not exists stage text;
+alter table public.responses add column if not exists fit boolean;
+alter table public.responses drop constraint if exists stage_values;
+alter table public.responses add constraint stage_values check (stage is null or stage in ('screener', 'full'));
 alter table public.responses drop constraint if exists short_lang;
 alter table public.responses add constraint short_lang check (lang is null or lang in ('en', 'el'));
 
@@ -37,7 +46,7 @@ alter table public.responses enable row level security;
 drop policy if exists "public can submit" on public.responses;
 create policy "public can submit" on public.responses
   for insert to anon
-  with check (survey_version in ('v12', 'v13', 'v14') and path in ('connected', 'paste', 'noai'));
+  with check (survey_version in ('v12', 'v13', 'v14', 'v15') and path in ('connected', 'paste', 'noai'));
 
 revoke all on public.responses from anon;
 grant insert on public.responses to anon;

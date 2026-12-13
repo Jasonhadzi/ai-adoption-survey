@@ -1,5 +1,7 @@
 /* Survey app: renders grouped screens, applies branching, saves progress
-   in the browser, and sends the finished response to the database. */
+   in the browser, and sends responses to the database.
+   Part 1 is a short screener that everyone sends. If the answers show a good fit,
+   Part 2 opens straight away (no extra button) and is sent as a second, fuller row. */
 (function () {
   const S = window.SURVEY;
   const I = window.SURVEY_I18N;
@@ -7,7 +9,6 @@
   const STORE_KEY = 'aiSurvey.' + S.VERSION + '.progress';
   const DONE_KEY = 'aiSurvey.' + S.VERSION + '.submitted';
   const LOCAL_RESPONSES = 'aiSurvey.localResponses';
-  const SECONDS_PER_QUESTION = 28;
   const app = document.getElementById('app');
   const top = document.getElementById('top');
 
@@ -18,10 +19,15 @@
   const linkLang = I.LANGS.includes(params.get('lang')) ? params.get('lang') : null;
 
   let state = load() || fresh();
+  // Someone coming back to saved answers sees the welcome first, with
+  // Continue and Start over, in case it's a shared computer.
+  let showWelcome = state.screen >= 0;
   let lang = pickLang();
 
   // A ?lang= link wins, then the language picked earlier, then the browser's language.
+  // In Part 2 the saved language wins, so both parts of one person match.
   function pickLang() {
+    if (state.part === 2 && I.LANGS.includes(state.lang)) return state.lang;
     if (linkLang) return linkLang;
     if (I.LANGS.includes(state.lang)) return state.lang;
     const prefs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
@@ -75,6 +81,8 @@
       id: newId(),
       answers: {},
       screen: -1, // -1 = welcome
+      part: 1,
+      p2id: null, // id of the Part 2 row; state.id is the Part 1 row and the session
       startedAt: null,
       screenTimes: {},
       source,
@@ -93,9 +101,13 @@
     try {
       const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
       if (s && s.answers) {
-        // A new link with its own source wins over an old saved one.
-        if (source) s.source = source;
-        if (ref) s.ref = ref;
+        // A new link with its own source wins over an old saved one,
+        // but not once Part 1 is sent: both rows keep the first source.
+        if (s.part !== 2) {
+          if (source) s.source = source;
+          if (ref) s.ref = ref;
+        }
+        if (s.part !== 2) s.part = 1;
         return s;
       }
     } catch (e) { /* ignore */ }
@@ -107,7 +119,8 @@
 
   // ---------- branching ----------
   const a = () => state.answers;
-  const visibleScreens = () => S.SCREENS.filter((sc) => !sc.show || sc.show(a()));
+  const shown = (sc) => !sc.show || sc.show(a());
+  const visibleScreens = () => S.SCREENS.filter((sc) => sc.part === state.part && shown(sc));
   const qVisible = (id) => !S.SHOW[id] || S.SHOW[id](a());
   const visibleQs = (sc) => sc.questions.filter(qVisible);
 
@@ -124,7 +137,7 @@
   // Drop answers to questions or screens that the current path no longer shows.
   function prunedAnswers() {
     const out = {};
-    for (const sc of visibleScreens()) {
+    for (const sc of S.SCREENS.filter(shown)) {
       for (const id of visibleQs(sc)) {
         const v = a()[id];
         const val = typeof v === 'string' ? v.trim() : v;
@@ -150,16 +163,24 @@
   }
 
   // Until Q8 says how AI is used, size the progress bar for the longest path,
-  // so it only ever jumps forward.
+  // so it only ever jumps forward. Each part has its own bar.
   function progressScreens() {
     const assumed = Object.assign({}, a());
     if (!assumed.q8) assumed.q8 = 'connected';
     if (S.path(assumed) === 'noai' && !assumed.q18) assumed.q18 = 'yes';
-    return S.SCREENS.filter((sc) => !sc.show || sc.show(assumed));
+    return S.SCREENS.filter((sc) => sc.part === state.part && (!sc.show || sc.show(assumed)));
   }
-  function remainingFor(screens, fromIdx) {
-    return screens.slice(fromIdx).reduce((n, sc) => n + sc.questions.filter((q) => qVisible(q) && q !== 'name' && q !== 'contact').length, 0);
+  // Follow-ups on screens not reached yet are counted too, since most people see them.
+  // Greek text is longer, so it takes a little longer to read.
+  // Until Q8 is answered, the estimate assumes the longest path, like the bar.
+  function secondsLeft(screens, fromIdx) {
+    const assumed = Object.assign({}, a());
+    if (!assumed.q8) assumed.q8 = 'connected';
+    return (lang === 'el' ? 1.4 : 1.15) * screens.slice(fromIdx).reduce((n, sc, i) => n + sc.questions
+      .filter((q) => !S.SHOW[q] || S.SHOW[q](assumed) || (i > 0 && S.LIKELY_FOLLOWUPS.includes(q)))
+      .reduce((m, q) => m + S.secondsFor(q), 0), 0);
   }
+  const minutes = (secs) => Math.max(1, Math.round(secs / 60));
 
   function setProgress(idx) {
     const screens = progressScreens();
@@ -169,23 +190,33 @@
     document.getElementById('progress-fill').style.width = Math.max(pct, 3) + '%';
     top.querySelector('.progress').setAttribute('aria-valuenow', String(pct));
     document.getElementById('progress-step').textContent = T().step(idx + 1, screens.length);
-    const mins = Math.max(1, Math.round((remainingFor(screens, idx) * SECONDS_PER_QUESTION) / 60));
-    document.getElementById('progress-time').textContent = T().minsLeft(mins);
+    document.getElementById('progress-time').textContent = T().minsLeft(minutes(secondsLeft(screens, idx)));
   }
 
   // ---------- screens ----------
   function render() {
     const screens = visibleScreens();
     if (state.screen >= screens.length) state.screen = screens.length - 1;
-    setProgress(state.screen);
+    setProgress(showWelcome ? -1 : state.screen);
     app.replaceChildren();
-    if (state.screen < 0) return renderWelcome();
+    if (state.screen < 0 || showWelcome) return renderWelcome();
     renderScreen(screens[state.screen]);
   }
 
   function renderWelcome() {
     const already = localStorage.getItem(DONE_KEY);
     const resumed = Object.keys(a()).length > 0;
+    if (state.part === 2) {
+      // Part 1 is already sent: no Start over, which would make a second Part 1 row.
+      app.append(el('section', { class: 'card welcome' },
+        el('div', { class: 'lang-row' }, langButton()),
+        el('h1', { text: T().title }),
+        el('p', { class: 'lead', text: T().resumeP2(minutes(secondsLeft(visibleScreens(), Math.max(state.screen, 0)))) }),
+        el('div', { class: 'actions' }, el('button', { class: 'btn primary', type: 'button', onclick: start, text: T().resume })),
+        demoMode ? el('p', { class: 'demo', text: T().demoStart }) : null,
+      ));
+      return;
+    }
     app.append(
       el('section', { class: 'card welcome' },
         el('div', { class: 'lang-row' }, langButton()),
@@ -208,20 +239,25 @@
   }
 
   function start() {
+    showWelcome = false;
     state.lang = lang;
     if (!state.startedAt) state.startedAt = new Date().toISOString();
     state.screen = Math.max(state.screen, 0);
     save();
-    try { history.pushState({ s: state.screen }, ''); } catch (e) { /* ignore */ }
+    pushHistory();
     go();
   }
   function restart() {
+    showWelcome = false;
     state = fresh();
     state.lang = lang;
     state.startedAt = new Date().toISOString();
     state.screen = 0;
     save();
     go();
+  }
+  function pushHistory() {
+    try { history.pushState({ p: state.part, s: state.screen }, ''); } catch (e) { /* ignore */ }
   }
   function go() {
     render();
@@ -234,6 +270,14 @@
     state.screenTimes[sc.id] = state.screenTimes[sc.id] || Date.now();
     const form = el('form', { class: 'card screen', novalidate: true, onsubmit: (e) => { e.preventDefault(); next(); } });
     const ls = LS(sc);
+    // First screen of Part 2: say the answers are saved and why there are a few more questions.
+    const opening = state.part === 2 && state.screen === 0;
+    if (opening) {
+      const mins = minutes(secondsLeft(visibleScreens(), 0));
+      form.append(el('div', { class: 'part2-note', role: 'status' },
+        el('p', { class: 'saved', text: T().part2Saved }),
+        el('p', { text: T().part2Fit(mins) })));
+    }
     form.append(el('h2', { tabindex: '-1', text: ls.title }));
     if (ls.intro) form.append(el('p', { class: 'intro', text: ls.intro }));
     // Honeypot: hidden from people, bots tend to fill it.
@@ -244,7 +288,8 @@
     form.append(
       el('div', { class: 'error-summary', id: 'error-summary', role: 'alert', hidden: true }),
       el('div', { class: 'actions nav' },
-        el('button', { class: 'btn ghost', type: 'button', onclick: back, text: T().back }),
+        // Part 1 is already sent, so Part 2 has no way back into it.
+        opening ? el('span') : el('button', { class: 'btn ghost', type: 'button', onclick: back, text: T().back }),
         el('button', { class: 'btn primary', type: 'submit', id: 'next', text: last ? T().send : T().next }),
       ),
     );
@@ -389,7 +434,7 @@
     const screens = visibleScreens();
     const btn = document.getElementById('next');
     if (btn && !btn.disabled) btn.textContent = state.screen === screens.length - 1 ? T().send : T().next;
-    setProgress(state.screen);
+    setProgress(showWelcome ? -1 : state.screen);
   }
 
   function nudgeToNext(id) {
@@ -438,13 +483,13 @@
     if (state.screen >= screens.length - 1) return submit();
     state.screen += 1;
     save();
-    try { history.pushState({ s: state.screen }, ''); } catch (e) { /* ignore */ }
+    pushHistory();
     go();
   }
   function back() {
     // Step the browser's history back too, so the phone's back button stays in step.
     try {
-      if (history.state && history.state.s === state.screen) { ignoreNextPop += 1; history.back(); }
+      if (history.state && history.state.s === state.screen && (history.state.p || 1) === state.part) { ignoreNextPop += 1; history.back(); }
     } catch (e) { /* ignore */ }
     state.screen -= 1;
     save();
@@ -452,11 +497,14 @@
   }
 
   // ---------- submit ----------
-  function buildPayload() {
+  function buildPayload(stage) {
     const answers = prunedAnswers();
     const now = new Date();
     return {
-      id: state.id,
+      id: stage === 'full' ? state.p2id : state.id,
+      session_id: state.id,
+      stage,
+      fit: S.fit(answers),
       survey_version: S.VERSION,
       path: S.path(answers),
       source: state.source || null,
@@ -476,7 +524,8 @@
     const btn = document.getElementById('next');
     btn.disabled = true;
     btn.textContent = T().sending;
-    const payload = buildPayload();
+    const stage = state.part === 2 ? 'full' : 'screener';
+    const payload = buildPayload(stage);
     if (state.hp) { finish(payload); return; } // quietly drop bot submissions
     try {
       if (demoMode) {
@@ -498,7 +547,9 @@
         // 409 means this exact response was already saved (a double tap), which is fine.
         if (!res.ok && res.status !== 409) throw new Error('Server said ' + res.status);
       }
-      finish(payload);
+      sent(payload);
+      if (stage === 'screener' && payload.fit) startPart2();
+      else finish(payload);
     } catch (err) {
       btn.disabled = false;
       btn.textContent = T().retry;
@@ -508,12 +559,24 @@
     }
   }
 
-  function finish(payload) {
-    try {
-      localStorage.setItem(DONE_KEY, payload.completed_at);
-      localStorage.removeItem(STORE_KEY);
-    } catch (e) { /* ignore */ }
+  function sent(payload) {
+    try { localStorage.setItem(DONE_KEY, payload.completed_at); } catch (e) { /* ignore */ }
     window.__lastSubmission = payload;
+    (window.__submissions = window.__submissions || []).push(payload);
+  }
+
+  // Straight into Part 2: no question about whether to go on.
+  function startPart2() {
+    state.part = 2;
+    state.screen = 0;
+    state.p2id = state.p2id || newId();
+    save();
+    pushHistory();
+    go();
+  }
+
+  function finish(payload) {
+    try { localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
     state = fresh();
     state.lang = lang;
     top.hidden = true;
@@ -538,6 +601,8 @@
     if (ignoreNextPop > 0) { ignoreNextPop -= 1; return; }
     if (!app.querySelector('form.screen') && !app.querySelector('.welcome')) return;
     const target = e.state && typeof e.state.s === 'number' ? e.state.s : -1;
+    const targetPart = (e.state && e.state.p) || 1;
+    if (state.part === 2 && targetPart !== 2) { pushHistory(); return; } // Part 1 is already sent
     if (target < state.screen) { state.screen = Math.max(target, -1); save(); go(); }
   });
   const topSwitch = langButton('top-switch', 'lang-top');
