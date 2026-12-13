@@ -123,7 +123,6 @@
     const serious = has(a.q19, 'stopped', 'refused', 'keptaway', 'deal') || incident;
     const strongCount = (serious ? 1 : 0) + (q21 === 4 ? 1 : 0) + (has(a.q27, 'ai_bought') && spendNamed ? 1 : 0);
     const strongest = decision === 'Interview now' && strongCount >= 2;
-    if (q21 === null && a.q21) why.push('story not scored yet');
     if (has(a.q27, 'ai_bought') && opts.spendNamed == null) why.push('Q28 not judged yet');
 
     return {

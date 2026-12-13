@@ -543,21 +543,26 @@ async function throughPart1(t, ans) {
     };
     checkEq('admin: Part 1 and Part 2 rows merge into one per person', await loadCSV(lines.join('\r\n') + '\r\n'), `${people + 1} people, 3 answered both parts`);
     const stories = [...w.document.querySelectorAll('.story')].map((n) => n.textContent);
-    check('admin: opens on Results, and the old-stories tab stays hidden with no stories', stories.length === 0 && w.document.querySelector('[data-tab=stories]').hidden && w.document.querySelector('[data-tab=results]').getAttribute('aria-selected') === 'true', stories);
+    check('admin: opens on the overview, and the old-stories tab stays hidden with no stories', stories.length === 0 && w.document.querySelector('[data-tab=stories]').hidden && w.document.querySelector('[data-tab=results]').getAttribute('aria-selected') === 'true', stories);
     w.document.querySelector('[data-tab=results]').click();
-    checkEq('admin: one results row per person', w.document.querySelectorAll('tbody tr').length, people + 1);
-    const tableText = w.document.querySelector('table').textContent;
-    check('admin: parts column', /Both parts/.test(tableText) && /Part 1 only/.test(tableText));
-    check('admin: sign-in summary shown', /SSO for most tools; Okta, Keycloak; access set by hand in each app/.test(tableText), tableText.slice(0, 400));
-    check('admin: systems summary shown', /A CRM, Our own databases or a data warehouse; Mostly in the cloud; AI kinds: built into software, home-built agents; AI uses: .*An API key or token; Run by: An in-house IT or security team/.test(tableText), tableText.slice(0, 600));
+    checkEq('admin: one card per person', w.document.querySelectorAll('.person').length, people + 1);
+    const ov = w.document.getElementById('view').textContent;
+    check('admin: overview shows both ideas with a verdict and sample size', /Idea A: too many rules/.test(ov) && /Idea B: no fine-grained control/.test(ov) && /(Supported|Mixed|Not yet)/.test(ov) && /\d+ of \d+ (person shows|people show) it/.test(ov), ov.slice(0, 600));
+    check('admin: cards sorted call now, maybe, not now, said no', (() => { const o = { 'Call now': 0, Maybe: 1, 'Not now': 2, 'Said no to a call': 3 }; const v = [...w.document.querySelectorAll('.person .pill:first-child')].map((n) => o[n.textContent]); return v.every((x, i) => i === 0 || x >= v[i - 1]); })());
+    check('admin: each card has a why line, a plug-in line and a call line', [...w.document.querySelectorAll('.person')].every((c) => /Leans toward|Shows both|Little sign/.test(c.textContent) && /How we'd plug in:/.test(c.textContent) && /Call:/.test(c.textContent)));
+    check('admin: plug-in line reads the sign-in answers', /SSO for most tools via Okta and Keycloak; access inside tools set by hand/.test(ov), ov.slice(0, 3000));
+    check('admin: a first interview question is suggested', /First question to ask:/.test(ov));
+    check('admin: raw answers sit behind a tap, in plain words', w.document.querySelectorAll('.person details dl.answers').length === people + 1 && /What is your role\?/.test(ov));
+    check('admin: no stale story label', !/story not scored/.test(ov));
     w.document.querySelector('[data-tab=summary]').click();
     const sum = w.document.getElementById('view').textContent;
-    check('admin: summary has how far people got, sign-in, systems and language', /How far people got/.test(sum) && /How staff sign in/.test(sum) && /Okta/.test(sum) && /Where systems run/.test(sum) && /Language/.test(sum));
+    check('admin: all numbers has how far people got, sign-in, systems and language', /How far people got/.test(sum) && /How staff sign in/.test(sum) && /Okta/.test(sum) && /Where systems run/.test(sum) && /Language/.test(sum));
     // Someone who left during Part 2: only the screener row exists, marked as a fit.
     const leftRow = Object.assign({}, runs.connected.rows[0], { id: '22222222-2222-4222-8222-222222222222', session_id: '22222222-2222-4222-8222-222222222222' });
     checkEq('admin: a fit who left during Part 2 is shown', await loadCSV([cols.join(','), cols.map((c) => cell(leftRow[c])).join(',')].join('\n')), '1 people, 0 answered both parts');
     w.document.querySelector('[data-tab=results]').click();
-    check('admin: left during Part 2 label', /left during Part 2/.test(w.document.querySelector('table').textContent));
+    check('admin: left during Part 2 label', /left during Part 2/.test(w.document.getElementById('view').textContent));
+    check('admin: a Part 1 only card explains that sign-in is unknown', /did not reach/.test(w.document.querySelector('.person').textContent));
     check('admin: CSV with a UTF-8 BOM (Excel re-save) still loads', (await loadCSV('﻿' + lines.join('\n'))) === `${people + 1} people, 3 answered both parts`);
   }
 

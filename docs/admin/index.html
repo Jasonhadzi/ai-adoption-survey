@@ -6,50 +6,65 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Results</title>
   <style>
-    body { font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; margin: 0; background: #f6f7fb; color: #161a23; }
-    .wrap { max-width: 1600px; margin: 0 auto; padding: 24px 16px 64px; }
+    body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; margin: 0; background: #f6f7fb; color: #161a23; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
     h1 { font-size: 24px; margin: 0 0 4px; }
+    h2 { font-size: 19px; margin: 28px 0 4px; }
+    h3 { font-size: 16px; margin: 0 0 6px; }
     .muted { color: #5b6474; }
-    .card { background: #fff; border: 1px solid #e2e6ee; border-radius: 12px; padding: 16px; margin-top: 16px; }
+    .small { font-size: 13px; }
+    .card { background: #fff; border: 1px solid #e2e6ee; border-radius: 12px; padding: 16px; margin-top: 12px; }
     button, .file { font: inherit; padding: 8px 14px; border-radius: 10px; border: 1px solid #c9d0de; background: #fff; cursor: pointer; }
     button.primary { background: #234be0; color: #fff; border-color: #234be0; }
+    button:disabled { opacity: 0.45; cursor: default; }
     .tabs button[aria-selected="true"] { background: #eaf0ff; border-color: #234be0; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     table { border-collapse: collapse; width: 100%; font-size: 14px; }
     th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eef0f5; vertical-align: top; }
-    th { position: sticky; top: 0; background: #fff; }
-    .pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; background: #eef0f5; }
-    .Interview { background: #d7f5dc; } .Maybe { background: #fff1cc; } .No, .Not { background: #f1f2f5; }
+    .pill { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; background: #eef0f5; white-space: nowrap; }
+    .v-now { background: #d7f5dc; color: #135c25; } .v-maybe { background: #fff1cc; color: #6b4e00; } .v-not { background: #eef0f5; color: #3d4555; } .v-no { background: #f8e1e1; color: #7a1f1f; }
+    .verdict.supported { background: #d7f5dc; color: #135c25; } .verdict.mixed { background: #fff1cc; color: #6b4e00; } .verdict.notyet { background: #eef0f5; color: #3d4555; }
     .story { white-space: pre-wrap; background: #fafbfd; border: 1px solid #eef0f5; border-radius: 8px; padding: 10px; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     details summary { cursor: pointer; color: #234be0; }
-    pre { white-space: pre-wrap; font-size: 12px; }
     .bad { color: #b3261e; font-weight: 600; }
-    button:disabled { opacity: 0.45; cursor: default; }
-    .scroll { overflow-x: auto; }
-    table.results { min-width: 1400px; }
-    table.results td:nth-child(11), table.results td:nth-child(12) { min-width: 240px; }
-    table.results td:nth-child(2) { min-width: 120px; }
-    table.results td:nth-child(8) { min-width: 110px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid2 > .card { margin-top: 0; }
+    .stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .stat { flex: 1 1 140px; background: #fff; border: 1px solid #e2e6ee; border-radius: 12px; padding: 12px; }
+    .stat b { display: block; font-size: 22px; }
+    ul.sig { margin: 8px 0 0; padding-left: 18px; }
+    ul.sig li { margin: 3px 0; }
+    .person .head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+    .person .name { font-size: 17px; font-weight: 600; }
+    .person p { margin: 8px 0 0; }
+    .label { font-weight: 600; }
+    .ask { background: #f3f6ff; border-left: 3px solid #234be0; padding: 8px 10px; border-radius: 6px; margin-top: 10px; }
+    dl.answers { margin: 8px 0 0; }
+    dl.answers dt { font-weight: 600; margin-top: 8px; font-size: 14px; }
+    dl.answers dd { margin: 2px 0 0; }
+    @media (max-width: 640px) {
+      .grid2 { grid-template-columns: 1fr; }
+      .wrap { padding: 16px 12px 48px; }
+      .card { padding: 14px; }
+    }
   </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Survey results</h1>
-  <p class="muted">Load the responses export from Supabase (Table editor, responses, Export to CSV) or a JSON file. Everything stays in this browser; nothing is uploaded.</p>
+  <p class="muted">Load the responses export from Supabase (Table editor, responses, Export to CSV). Everything stays in this browser; nothing is uploaded.</p>
   <div class="card row">
     <label class="file">Load CSV or JSON <input type="file" id="file" accept=".csv,.json" hidden></label>
     <button id="local">Load test responses from this browser</button>
-    <button id="export" class="primary" disabled>Download scored CSV</button>
+    <button id="export" disabled>Download scored CSV</button>
     <span id="count" class="muted"></span>
   </div>
-  <div class="card">
-    <div class="tabs row">
-      <button data-tab="results" aria-selected="true">Results</button>
-      <button data-tab="summary" aria-selected="false">Summary</button>
-      <button data-tab="stories" aria-selected="false" hidden>Old stories</button>
-    </div>
-    <div id="view" style="margin-top:16px"></div>
+  <div class="tabs row" style="margin-top:16px">
+    <button data-tab="results" aria-selected="true">Overview</button>
+    <button data-tab="summary" aria-selected="false">All numbers</button>
+    <button data-tab="stories" aria-selected="false" hidden>Old stories</button>
   </div>
+  <div id="view"></div>
 </div>
 <script src="../questions.js"></script>
 <script src="score.js"></script>
@@ -73,9 +88,10 @@
   const spendNamed = readJSON(SPEND_KEY, '{}');
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const has = (arr, ...vals) => Array.isArray(arr) && vals.some((v) => arr.includes(v));
 
   function parseCSV(text) {
-    text = text.replace(/^\uFEFF/, '');
+    text = text.replace(/^﻿/, '');
     const out = []; let row = [], cell = '', q = false;
     for (let i = 0; i < text.length; i++) {
       const c = text[i];
@@ -142,22 +158,28 @@
     render();
   }));
 
-  // Plain-English label for an answer code, for the sign-in and systems questions.
-  const lab = (q, val) => { const o = (SURVEY.Q[q].options || []).find((x) => x.v === val); return o ? o.label : val; };
+  // Plain-English label for an answer code. Answers are stored as codes, so Greek rows read the same.
+  const lab = (q, val) => {
+    const def = SURVEY.Q[q] || {};
+    const opts = def.options || (def.optionsFrom && SURVEY.Q[def.optionsFrom].options) || [];
+    const o = opts.find((x) => x.v === val); return o ? o.label : val;
+  };
   const SHORT = { one: 'SSO for most tools', some: 'SSO for some tools', separate: 'Separate passwords', unsure: 'Not sure',
     auto: 'roles sync to apps', manual: 'access set by hand in each app', mix: 'depends on the app', unsure_someone: 'not sure', unsure_doubt: 'not sure' };
+  const idpName = (a, v) => (v === 'other' && a.idp2o ? a.idp2o : lab('idp2', v).replace(/ \(.*$/, '').replace(' accounts', '').replace(' or Microsoft 365', ''));
   function signin(a) {
     const parts = [];
     if (a.idp1) parts.push(SHORT[a.idp1] || a.idp1);
-    if (a.idp2) parts.push(a.idp2.map((v) => (v === 'other' && a.idp2o ? a.idp2o : lab('idp2', v).replace(/ \(.*$/, '').replace(' accounts', ''))).join(', '));
+    if (a.idp2) parts.push(a.idp2.map((v) => idpName(a, v)).join(', '));
     if (a.idp3) parts.push(SHORT[a.idp3] || a.idp3);
     return parts.join('; ');
   }
+  const AIKIND = { builtin: 'built into software', chatbot: 'chatbot account', built: 'home-built agents', unsure: 'not sure' };
   function systems(a) {
     const parts = [];
     if (a.idp5) parts.push(a.idp5.map((v) => lab('idp5', v)).join(', '));
     if (a.idp6) parts.push(lab('idp6', a.idp6));
-    if (a.idp8) parts.push('AI kinds: ' + a.idp8.map((v) => ({ builtin: 'built into software', chatbot: 'chatbot account', built: 'home-built agents', unsure: 'not sure' }[v] || v)).join(', '));
+    if (a.idp8) parts.push('AI kinds: ' + a.idp8.map((v) => AIKIND[v] || v).join(', '));
     if (a.idp7) parts.push('AI uses: ' + a.idp7.map((v) => lab('idp7', v)).join(', '));
     if (a.idp4) parts.push('Run by: ' + lab('idp4', a.idp4));
     return parts.join('; ');
@@ -165,17 +187,209 @@
 
   const scored = () => rows.map((r) => ({ r, s: SCORING.score(r.answers, { q21Score: storyScores[r.id], spendNamed: spendNamed[r.id] }) }));
 
+  // ---------- The two ideas, as signals read from each person's answers ----------
+  // Each signal is null when the person didn't answer (or said "not sure"),
+  // true when their answer supports the idea, false when it points the other way.
+  // yes / no are the plain words used on the person's card.
+  const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+  const IDEAS = {
+    A: {
+      name: 'Idea A: too many rules in too many places',
+      plain: 'Access is spread across many tools and set by hand, so it is tiring to keep up and old access piles up.',
+      signals: [
+        { key: 'leftover', finding: 'Old access stayed, or took over a week to remove, after someone moved or left',
+          read: (a) => (['some', 'mostly', 'slow'].includes(a.q24) ? true : a.q24 === 'week' ? false : null),
+          yes: (a) => (a.q24 === 'slow' ? 'removing old access took more than a week' : 'old access stayed after someone moved or left'),
+          no: () => 'old access was removed within a week' },
+        { key: 'many', finding: 'A new joiner needed access set up in 4 or more separate systems',
+          read: (a) => (['4-6', '7+'].includes(a.q23) ? true : ['1', '2-3'].includes(a.q23) ? false : null),
+          yes: (a) => 'a new joiner needed access in ' + lab('q23', a.q23) + ' systems',
+          no: (a) => 'a new joiner needed access in only ' + lab('q23', a.q23) + ' systems' },
+        { key: 'byhand', finding: 'Access inside each tool is set by hand, at least for some tools',
+          read: (a) => (['manual', 'mix'].includes(a.idp3) ? true : a.idp3 === 'auto' ? false : null),
+          yes: (a) => (a.idp3 === 'manual' ? 'access inside each tool is set by hand' : 'access is set by hand in some tools'),
+          no: () => 'access inside tools follows their role automatically' },
+        { key: 'passwords', finding: 'Staff still have separate passwords for some or all tools',
+          read: (a) => (['some', 'separate'].includes(a.idp1) ? true : a.idp1 === 'one' ? false : null),
+          yes: () => 'staff juggle separate passwords for some tools',
+          no: () => 'one company login opens most tools' },
+        { key: 'hours', finding: 'Spent 5 or more hours on access changes last month',
+          read: (a) => (['5-20h', '20h+'].includes(a.acc1) ? true : ['lt1h', '1-5h'].includes(a.acc1) ? false : null),
+          yes: (a) => lower(lab('acc1', a.acc1)) + ' on access changes last month',
+          no: (a) => lower(lab('acc1', a.acc1)) + ' on access changes last month' },
+        { key: 'manualtrack', finding: 'Tracks access in spreadsheets, or put off an access clean-up',
+          read: (a) => (has(a.q27, 'spreadsheets', 'putoff') ? true : Array.isArray(a.q27) && a.q27.length ? false : null),
+          yes: (a) => (has(a.q27, 'spreadsheets') ? 'tracks access in spreadsheets or by hand' : 'planned an access clean-up but put it off'),
+          no: () => 'no spreadsheets or put-off clean-ups' },
+        { key: 'stale', finding: 'Nobody has checked what AI tools can reach in over a year, or ever',
+          read: (a) => (['1y+', 'never'].includes(a.q16) ? true : ['0-3m', '3-12m'].includes(a.q16) ? false : null),
+          yes: (a) => (a.q16 === 'never' ? 'nobody has ever checked what AI tools can reach' : 'nobody has checked what AI tools can reach in over a year'),
+          no: () => 'AI access was checked in the last year' },
+      ],
+    },
+    B: {
+      name: 'Idea B: no fine-grained control for AI, so worry blocks agents',
+      plain: 'They cannot limit people or AI to part of a system, are unsure who can see what, and that holds AI back.',
+      signals: [
+        { key: 'nopartial', finding: 'Cannot let a person see only part of a system',
+          read: (a) => (a.q22 === 'no' ? true : ['most', 'some'].includes(a.q22) ? false : null),
+          yes: () => "can't limit a person to part of a system",
+          no: () => 'can limit people to part of a system' },
+        { key: 'aiallornone', finding: 'The last AI tool got all of a system or none of it',
+          read: (a) => (a.q14 === 'allornone' ? true : ['yes_did', 'yes_didnt'].includes(a.q14) ? false : null),
+          yes: () => 'the last AI tool got all of a system or none of it',
+          no: () => 'could limit the last AI tool to part of a system' },
+        { key: 'unsure', finding: 'Not sure who or what can see customer data (big gaps, no list, or doubts anyone knows)',
+          read: (a) => {
+            const g = a.q7 || {};
+            const rowsSaid = ['people', 'ai'].map((r) => g[r]).filter((v) => v && v !== 'notapp');
+            const doubt = [a.q14, a.q22, a.idp3].includes('unsure_doubt');
+            if (doubt || rowsSaid.some((v) => ['gaps', 'cant', 'na'].includes(v))) return true;
+            return rowsSaid.length ? false : null;
+          },
+          yes: (a) => ([a.q14, a.q22, a.idp3].includes('unsure_doubt') ? 'doubts anyone there knows how access is limited' : 'has big gaps, or no list, of who can see customer data'),
+          no: () => 'feels they know who can see customer data' },
+        { key: 'heldback', finding: 'An AI tool was delayed, refused, kept away or given less data over what it could see',
+          read: (a) => (has(a.q19, 'delayed', 'stopped', 'refused', 'keptaway', 'lessdata', 'deal') ? true : Array.isArray(a.q19) && a.q19.length ? false : null),
+          yes: (a) => {
+            const w = { refused: 'a team was refused an AI tool over what it could see', stopped: 'an AI project was stopped over access', keptaway: 'an AI tool was kept away from a system', lessdata: 'an AI tool got less data than wanted', delayed: 'an AI rollout was delayed over access', deal: 'a deal slowed over AI access' };
+            return a.q19.filter((v) => w[v]).map((v) => w[v]).join(', and ');
+          },
+          no: () => 'no AI held back over access in the last year' },
+        { key: 'worry', finding: 'Worry about what staff or AI could see slowed their AI use',
+          read: (a) => (has(a.q5, 'worry_staff', 'worry_ai') ? true : Array.isArray(a.q5) && a.q5.length ? false : null),
+          yes: () => 'worry about what staff or AI could see slowed AI down',
+          no: () => 'other things slowed AI, not access worries' },
+        { key: 'incident', finding: 'An AI tool saw, changed or nearly touched data it should not have',
+          read: (a) => (has(a.q20, 'leak', 'changed', 'close') ? true : has(a.q20, 'none') ? false : null),
+          yes: () => "an AI tool saw, changed or nearly touched data it shouldn't",
+          no: () => 'no AI incidents they know of' },
+        { key: 'sharedacct', finding: "AI tools connect with a person's own account or a shared admin account",
+          read: (a) => (has(a.idp7, 'personal', 'shared') ? true : has(a.idp7, 'own', 'keys') ? false : null),
+          yes: (a) => (has(a.idp7, 'shared') ? 'AI tools connect with a shared or admin account' : "AI tools connect with the account of whoever set them up"),
+          no: () => 'AI tools have their own accounts' },
+      ],
+    },
+  };
+  // A person "shows" an idea when at least 2 of their answers point to it.
+  function ideaFor(a, id) {
+    const out = { yes: [], no: [], answered: 0 };
+    for (const sg of IDEAS[id].signals) {
+      const v = sg.read(a);
+      if (v === null) continue;
+      out.answered++;
+      if (v) out.yes.push(sg.yes(a)); else out.no.push(sg.no(a));
+    }
+    out.shows = out.yes.length >= 2;
+    return out;
+  }
+
+  // ---------- Card helpers ----------
+  const VERDICT = { 'Interview now': ['Call now', 'v-now'], Maybe: ['Maybe', 'v-maybe'], 'Not now': ['Not now', 'v-not'], 'No invite': ['Said no to a call', 'v-no'] };
+  const ROLE = { ceo: 'Founder or CEO', cto: 'CTO', it: 'Head of IT or security', biz: 'Head of a business team', other: 'Other role' };
+  const CALL = { yes: 'Happy to talk', later: 'Maybe later', no: 'No call' };
+  const WHY = {
+    'no proof point yet': 'Not a "call now" yet: no AI incident and no money spent on limiting AI access.',
+    'strong access pain and story': 'Lots of everyday access pain.',
+    'over 2,000 people': 'Over 2,000 people, so they may build this themselves.',
+    'Q28 not judged yet': 'Says they bought a tool to limit AI access. Read what they wrote under all answers and tick the box if it names real spend.',
+  };
+  const confText = (v) => ({ complete: 'complete', mostly: 'mostly complete', gaps: 'full of gaps', cant: 'impossible to make', na: 'unknown' }[v]);
+
+  function lean(A, B) {
+    if (A.shows && B.shows) return 'Shows both ideas.';
+    if (B.shows) return 'Leans toward idea B (no fine-grained control).';
+    if (A.shows) return 'Leans toward idea A (too many rules in too many places).';
+    return 'Little sign of either idea yet.';
+  }
+  const join = (xs) => xs.join('; ');
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  function whyLines(a, s, A, B) {
+    const out = [lean(A, B)];
+    const g = a.q7 || {};
+    const said = ['ai', 'people'].filter((r) => confText(g[r])).map((r) => (r === 'ai' ? 'AI tools' : 'people') + ': ' + confText(g[r]));
+    if (said.length) {
+      const sure = ['ai', 'people'].some((r) => ['complete', 'mostly'].includes(g[r]));
+      out.push((sure ? 'Says they know who can see customer data (' : 'Their list of who can see customer data: (') + said.join(', ') + ')' + (B.yes.length && sure ? '. Yet: ' + join(B.yes) + '.' : '.'));
+      if (!sure && B.yes.length) out.push('Idea B: ' + join(B.yes) + '.');
+    } else if (B.yes.length) out.push('Idea B: ' + join(B.yes) + '.');
+    if (A.yes.length) out.push('Idea A: ' + join(A.yes) + '.');
+    else if (A.no.length) out.push('Against idea A: ' + join(A.no.slice(0, 3)) + '.');
+    if (!B.yes.length && B.no.length) out.push('Against idea B: ' + join(B.no.slice(0, 3)) + '.');
+    for (const w of s.why) if (WHY[w]) out.push(WHY[w]);
+    return out;
+  }
+
+  function plugIn(a) {
+    const bits = [];
+    if (a.idp1 || a.idp2) {
+      const idps = (a.idp2 || []).filter((v) => !['none', 'unsure'].includes(v)).map((v) => idpName(a, v));
+      bits.push((a.idp1 ? SHORT[a.idp1] || a.idp1 : 'Sign-in not given') + (idps.length ? ' via ' + idps.join(' and ') : ''));
+    }
+    if (a.idp3) bits.push({ auto: 'roles set access inside tools', manual: 'access inside tools set by hand', mix: 'access inside tools depends on the tool', unsure_someone: 'not sure how access inside tools is set', unsure_doubt: 'nobody sure how access inside tools is set' }[a.idp3]);
+    const ai = [];
+    if (a.idp8) ai.push(a.idp8.filter((v) => v !== 'unsure').map((v) => AIKIND[v]).join(' and '));
+    if (a.idp7) ai.push('connected with ' + a.idp7.filter((v) => v !== 'unsure').map((v) => ({ personal: "the person's own account", shared: 'a shared or admin account', own: 'their own account', keys: 'API keys' }[v])).join(' and '));
+    if (ai.filter(Boolean).length) bits.push('AI: ' + ai.filter(Boolean).join(', '));
+    if (a.idp5) bits.push('data in ' + a.idp5.filter((v) => v !== 'unsure').map((v) => lower(lab('idp5', v)).replace(/ \(.*$/, '')).join(', '));
+    if (a.idp6 && a.idp6 !== 'unsure') bits.push(lower(lab('idp6', a.idp6)));
+    if (a.idp4) bits.push('run by ' + lower(lab('idp4', a.idp4)));
+    if (!bits.length) {
+      if (a.q8 === 'paste') return 'No AI connected yet; staff paste company data into AI tools. Sign-in questions come in Part 2, which they did not reach.';
+      return 'Not known: the sign-in questions are in Part 2, which they did not reach.';
+    }
+    return cap(bits.filter(Boolean).join('; ')) + '.';
+  }
+
+  // A first interview question that asks about a real past event, picked from their strongest signal.
+  function firstQuestion(a) {
+    const q19 = a.q19 || [];
+    if (has(a.q20, 'leak', 'changed')) return 'Tell me about the time an AI tool saw or changed something it shouldn\'t have. How did you find out, and what did you do next?';
+    if (q19.includes('refused')) return 'Tell me about the last time a team asked to use an AI tool and was told no. What would it have been able to see, and who decided?';
+    if (q19.includes('stopped') || q19.includes('keptaway')) return 'Walk me through the AI project you held back. Which system was it kept away from, and what would have had to be true to say yes?';
+    if (q19.includes('lessdata')) return 'You gave an AI tool less data than you wanted. What did you leave out, and what did that cost you?';
+    if (q19.includes('delayed') || q19.includes('deal')) return 'Walk me through the AI rollout that got delayed. Who raised the access concern, and how was it settled?';
+    if (has(a.q20, 'close')) return 'Tell me about the time an AI tool came close to touching data it shouldn\'t. What stopped it?';
+    if (['some', 'mostly'].includes(a.q24)) return 'Think of the last person who left or changed role. How did you find out what access they still had, and who cleaned it up?';
+    if (['5-20h', '20h+'].includes(a.acc1)) return 'Walk me through the last access change that took real time. Who did what, in which tools?';
+    if (a.q14 === 'allornone') return 'When you last connected an AI tool, it was all of a system or nothing. What did you decide, and why?';
+    if (has(a.q5, 'worry_staff', 'worry_ai')) return 'You said worry about what AI could see held you back. What exactly were you worried it would see, and when did that come up?';
+    if (['some', 'separate'].includes(a.idp1) || ['manual', 'mix'].includes(a.idp3)) return 'Think of the last person who joined. Walk me through every place someone had to give them access.';
+    if (a.q22 === 'no') return 'When did you last want someone to see only part of a system? What did you do instead?';
+    return 'Tell me about the last time someone asked for access to a system or an AI tool. What happened, step by step?';
+  }
+
+  // All answers, as question and answer in plain English.
+  function readable(a) {
+    const order = [].concat(...SURVEY.SCREENS.map((sc) => sc.questions), ['q21']);
+    const seen = new Set();
+    const items = [];
+    for (const q of order.concat(Object.keys(a))) {
+      if (seen.has(q) || a[q] == null || a[q] === '' || !SURVEY.Q[q]) continue;
+      seen.add(q);
+      const def = SURVEY.Q[q], v = a[q];
+      let text;
+      if (def.rows && typeof v === 'object' && !Array.isArray(v)) {
+        text = def.rows.filter((r) => v[r.v] != null).map((r) => r.label + ': ' + [].concat(v[r.v]).map((c) => (def.cols.find((x) => x.v === c) || {}).label || c).join(', ')).join(' | ');
+      } else if (Array.isArray(v)) text = v.map((x) => lab(q, x)).join('; ');
+      else text = lab(q, v);
+      items.push(`<dt>${esc(def.text)}</dt><dd>${esc(text)}</dd>`);
+    }
+    return '<dl class="answers">' + items.join('') + '</dl>';
+  }
+
   function render() {
     const v = $('#view');
-    if (!rows.length) { v.innerHTML = '<p class="muted">No responses loaded yet.</p>'; return; }
+    if (!rows.length) { v.innerHTML = '<div class="card"><p class="muted">No responses loaded yet.</p></div>'; return; }
     if (tab === 'stories') return renderStories(v);
-    if (tab === 'results') return renderResults(v);
+    if (tab === 'results') return renderOverview(v);
     renderSummary(v);
   }
 
   function renderStories(v) {
     const withStory = rows.filter((r) => r.answers.q21);
-    v.innerHTML = '<p class="muted">Score each story before looking at the rest of the answers. Specific = names the data or system, who decided, and the outcome. Friction = delayed, limited, refused or worked around.</p>' +
+    v.innerHTML = '<p class="muted">These are answers to a question removed in v16. Score each story before looking at the rest of the answers. Specific = names the data or system, who decided, and the outcome. Friction = delayed, limited, refused or worked around.</p>' +
       withStory.map((r, i) => `
         <div class="card"><div class="muted">Story ${i + 1}</div><div class="story">${esc(r.answers.q21)}</div>
         <div class="row" style="margin-top:8px">${[[4, 'Specific, with friction (4)'], [1, 'Specific, no friction (1)'], [0, 'Vague or hasn\'t come up (0)']].map(([n, l]) =>
@@ -186,23 +400,104 @@
     }));
   }
 
-  function renderResults(v) {
+  // ---------- Overview: do the ideas hold, then who to call ----------
+  const MIN_N = 5;
+  function ideaVerdict(people, id) {
+    const counted = people.filter((p) => p[id].answered >= 2);
+    const n = counted.length, k = counted.filter((p) => p[id].shows).length;
+    let cls, word, note;
+    if (n < MIN_N) { cls = 'notyet'; word = 'Not yet'; note = `Only ${n} ${n === 1 ? 'person has' : 'people have'} answered enough to judge. Wait for at least ${MIN_N}.`; }
+    else if (k / n >= 0.5) { cls = 'supported'; word = 'Supported'; note = `Half or more of the people who answered show it.`; }
+    else if (k / n >= 0.25) { cls = 'mixed'; word = 'Mixed'; note = `Some people show it, most don't.`; }
+    else { cls = 'notyet'; word = 'Not yet'; note = `Fewer than 1 in 4 show it so far.`; }
+    const signals = IDEAS[id].signals.map((sg) => {
+      const said = people.map((p) => sg.read(p.a)).filter((x) => x !== null);
+      return { finding: sg.finding, yes: said.filter(Boolean).length, n: said.length };
+    }).filter((x) => x.n).sort((x, y) => y.yes / y.n - x.yes / x.n);
+    return `<div class="card"><div class="head row" style="justify-content:space-between"><h3>${esc(IDEAS[id].name)}</h3><span class="pill verdict ${cls}">${word}</span></div>
+      <p class="muted small" style="margin:0">${esc(IDEAS[id].plain)}</p>
+      <p><b>${k} of ${n}</b> ${n === 1 ? 'person shows' : 'people show'} it (2 or more answers point to it). ${esc(note)}</p>
+      ${signals.length ? '<ul class="sig">' + signals.map((x) => `<li>${esc(x.finding)}: <b>${x.yes} of ${x.n}</b></li>`).join('') + '</ul>' : '<p class="muted">No answers on this yet.</p>'}</div>`;
+  }
+
+  function countLine(obj, q, mapper) {
+    const e = Object.entries(obj).sort((x, y) => y[1] - x[1]);
+    return e.length ? e.map(([k, c]) => `${esc(mapper ? mapper(k) : lab(q, k))} (${c})`).join(', ') : '<span class="muted">no answers yet</span>';
+  }
+  const tally = (list, f) => list.reduce((m, x) => { [].concat(f(x) || []).forEach((k) => { m[k] = (m[k] || 0) + 1; }); return m; }, {});
+
+  function renderOverview(v) {
     const order = { 'Interview now': 0, Maybe: 1, 'Not now': 2, 'No invite': 3 };
-    const list = scored().sort((x, y) => (order[x.s.decision] - order[y.s.decision]) || (y.s.strongest - x.s.strongest) || (y.s.behaviour - x.s.behaviour) || (y.s.problem - x.s.problem) || (y.s.profile - x.s.profile));
-    v.innerHTML = `<div class="scroll"><table class="results"><thead><tr><th>Who</th><th>Decision</th><th>Behaviour</th><th>Problem</th><th>Profile</th><th>Parts</th><th>Path</th><th>A / B</th><th>Visibility</th><th>Confidence gap</th><th>Sign-in</th><th>Systems</th><th>Call</th><th>Source</th><th>Lang</th><th></th></tr></thead><tbody>` +
-      list.map(({ r, s }) => `<tr>
-        <td>${esc(r.name || r.answers.name || '(no name)')}<br><span class="muted">${esc(r.contact || r.answers.contact || '')}</span></td>
-        <td><span class="pill ${esc(s.decision.split(' ')[0])}">${esc(s.decision)}</span>${s.strongest ? ' <b>strongest</b>' : ''}<br><span class="muted">${esc(s.why.join(', '))}</span></td>
-        <td>${s.behaviour}</td><td>${s.problem} <span class="muted">/ bar ${s.problemBar}</span></td><td>${s.profile}</td>
-        <td>${esc(partsLabel(r))}</td><td>${esc(s.path)}</td><td>${esc(s.label)}${s.aAI != null ? `<br><span class="muted">A-AI ${s.aAI}, A-gen ${s.aGen}, B ${s.b}</span>` : ''}</td>
-        <td>${s.lowVisibility ? 'Low' : ''}</td><td>${[s.gapAI ? 'AI tools' : '', s.gapPeople ? 'People' : ''].filter(Boolean).join(', ')}</td>
-        <td>${esc(signin(r.answers))}</td><td>${esc(systems(r.answers))}</td>
-        <td>${esc(s.wantsCall || '')}</td><td>${esc(r.source || '')}</td><td>${esc(r.lang || 'en')}</td>
-        <td><details><summary>Answers</summary>${r.answers.q27 && r.answers.q27.includes('ai_bought') ? `<label><input type="checkbox" data-spend="${esc(r.id)}" ${spendNamed[r.id] ? 'checked' : ''}> Q28 names real AI-access spend</label>` : ''}<pre>${esc(JSON.stringify(r.answers, null, 1))}</pre></details></td>
-      </tr>`).join('') + '</tbody></table></div>';
+    const people = scored().map(({ r, s }) => ({ r, s, a: r.answers, A: ideaFor(r.answers, 'A'), B: ideaFor(r.answers, 'B') }))
+      .sort((x, y) => (order[x.s.decision] - order[y.s.decision]) || (y.s.strongest - x.s.strongest) || (y.B.yes.length + y.A.yes.length - x.B.yes.length - x.A.yes.length) || (y.s.behaviour - x.s.behaviour) || (y.s.problem - x.s.problem));
+    const n = people.length;
+    const dec = tally(people, (p) => p.s.decision);
+    const unsure = people.filter((p) => IDEAS.B.signals[2].read(p.a) === true).length;
+    const unsureN = people.filter((p) => IDEAS.B.signals[2].read(p.a) !== null).length;
+    const held = people.filter((p) => IDEAS.B.signals[3].read(p.a) === true).length;
+    const heldN = people.filter((p) => IDEAS.B.signals[3].read(p.a) !== null).length;
+    // Says their list of who can see customer data is complete or mostly complete,
+    // yet can't limit access to part of a system, or had AI held back or misbehave.
+    const sureRows = (a) => ['people', 'ai'].some((r) => a.q7 && ['complete', 'mostly'].includes(a.q7[r]));
+    const contra = (a) => ['nopartial', 'aiallornone', 'heldback', 'incident'].some((k) => IDEAS.B.signals.find((x) => x.key === k).read(a) === true);
+    const sureN = people.filter((p) => sureRows(p.a)).length;
+    const gap = people.filter((p) => sureRows(p.a) && (contra(p.a) || p.s.gapAI || p.s.gapPeople)).length;
+    const sure = (row) => {
+      const said = people.filter((p) => p.a.q7 && p.a.q7[row] && p.a.q7[row] !== 'notapp');
+      const k = said.filter((p) => ['complete', 'mostly'].includes(p.a.q7[row])).length;
+      return said.length ? `${k} of ${said.length} feel sure (complete or mostly complete list), ${said.length - k} not sure (big gaps, no list or unknown)` : '<span class="muted">no answers yet</span>';
+    };
+    const full = people.filter((p) => p.r.stage === 'full');
+
+    v.innerHTML = `
+      <h2>Do the two ideas hold?</h2>
+      <p class="muted small" style="margin:0">From ${n} ${n === 1 ? 'person' : 'people'}. Part 2 answers (sign-in, systems, blockers) come only from the ${full.length} who reached Part 2.</p>
+      <div class="stats">
+        <div class="stat"><b>${dec['Interview now'] || 0}</b>to call now</div>
+        <div class="stat"><b>${dec.Maybe || 0}</b>maybe</div>
+        <div class="stat"><b>${unsure} of ${unsureN}</b>not sure who can see customer data</div>
+        <div class="stat"><b>${held} of ${heldN}</b>had AI held back over what it could see</div>
+        <div class="stat"><b>${gap} of ${sureN}</b>who feel sure still can't limit access or had AI held back</div>
+      </div>
+      <div class="grid2" style="margin-top:12px">${ideaVerdict(people, 'A')}${ideaVerdict(people, 'B')}</div>
+      <div class="card"><h3>The key question: how sure are they about who can access what?</h3>
+        <p style="margin:4px 0"><span class="label">What AI tools can see:</span> ${sure('ai')}</p>
+        <p style="margin:4px 0"><span class="label">What people can see:</span> ${sure('people')}</p>
+        <p style="margin:4px 0"><span class="label">Hours on access changes last month:</span> ${countLine(tally(people, (p) => p.a.acc1), 'acc1')}</p></div>
+      <div class="card"><h3>How we'd plug in</h3>
+        <p style="margin:4px 0"><span class="label">Sign-in:</span> ${countLine(tally(full, (p) => p.a.idp1), null, (k) => SHORT[k] || k)}</p>
+        <p style="margin:4px 0"><span class="label">Identity systems:</span> ${countLine(tally(full, (p) => (p.a.idp2 || []).filter((x) => !['none', 'unsure'].includes(x)).map((x) => idpName(p.a, x))), null, (k) => k)}</p>
+        <p style="margin:4px 0"><span class="label">Access inside tools:</span> ${countLine(tally(full, (p) => p.a.idp3), null, (k) => SHORT[k] || k)}</p>
+        <p style="margin:4px 0"><span class="label">Kinds of AI connected:</span> ${countLine(tally(full, (p) => p.a.idp8), null, (k) => AIKIND[k] || k)}</p></div>
+
+      <h2>Who to call next</h2>
+      <p class="muted small" style="margin:0">Call now first, then maybe. Tap "All answers" on a card to see everything they said.</p>
+      ${people.map(card).join('')}`;
     v.querySelectorAll('[data-spend]').forEach((i) => i.addEventListener('change', () => {
       spendNamed[i.dataset.spend] = i.checked; store.setItem(SPEND_KEY, JSON.stringify(spendNamed)); render();
     }));
+  }
+
+  function card(p) {
+    const { r, s, a, A, B } = p;
+    const [word, cls] = VERDICT[s.decision] || [s.decision, 'v-not'];
+    const name = r.name || a.name || '(no name)';
+    const contact = r.contact || a.contact || '';
+    const who = [ROLE[a.q1], a.q2 && lab('q2', a.q2) + ' people', a.q3 && lab('q3', a.q3)].filter(Boolean).join(' · ');
+    const meta = [partsLabel(r), (r.lang || 'en') === 'el' ? 'Greek' : 'English', r.source === 'c1' ? 'cold outreach link' : r.source === 'f1' ? 'friends link' : r.source].filter(Boolean).join(' · ');
+    const call = CALL[a.q31] || 'Not asked';
+    return `<div class="card person">
+      <div class="head"><span class="name">${esc(name)}</span><span><span class="pill ${cls}">${esc(word)}</span>${s.strongest ? ' <span class="pill v-now">One of the strongest</span>' : ''}</span></div>
+      <div class="muted small">${esc(who)}<br>${esc(meta)}</div>
+      ${whyLines(a, s, A, B).map((l, i) => `<p${i === 0 ? ' class="label"' : ''}>${esc(l)}</p>`).join('')}
+      <p><span class="label">How we'd plug in:</span> ${esc(plugIn(a))}</p>
+      <p><span class="label">Call:</span> ${esc(call)}${contact ? ' · ' + esc(contact) : ''}</p>
+      ${a.q31 === 'no' ? '' : `<div class="ask"><span class="label">First question to ask:</span> ${esc(firstQuestion(a))}</div>`}
+      <details style="margin-top:10px"><summary>All answers</summary>
+        ${a.q27 && a.q27.includes('ai_bought') ? `<label><input type="checkbox" data-spend="${esc(r.id)}" ${spendNamed[r.id] ? 'checked' : ''}> Their answer about what they bought names real AI-access spend</label>` : ''}
+        ${readable(a)}
+        <p class="muted small">Scores for the record: behaviour ${s.behaviour}, problem ${s.problem} (bar ${s.problemBar}), profile ${s.profile}.</p>
+      </details></div>`;
   }
 
   function renderSummary(v) {
@@ -219,44 +514,46 @@
     const p2c = p2.filter((x) => x.s.path === 'connected');
     const ticksC = (q) => p2c.reduce((m, { r }) => { (r.answers[q] || []).forEach((v) => { m[v] = (m[v] || 0) + 1; }); return m; }, {});
     const ticks1 = (q) => list.reduce((m, { r }) => { (r.answers[q] || []).forEach((v) => { m[v] = (m[v] || 0) + 1; }); return m; }, {});
-    const q7rows = (rows) => rows.reduce((m, { r }) => { const g = r.answers.q7 || {}; ['people', 'ai'].forEach((row) => { if (g[row]) { const k = row + ': ' + g[row]; m[k] = (m[k] || 0) + 1; } }); return m; }, {});
+    const q7rows = (rows) => rows.reduce((m, { r }) => { const g = r.answers.q7 || {}; ['people', 'ai'].forEach((row) => { if (g[row]) { const k = (row === 'ai' ? 'AI tools' : 'People') + ': ' + lower((SURVEY.Q.q7.cols.find((c) => c.v === g[row]) || {}).label || g[row]); m[k] = (m[k] || 0) + 1; } }); return m; }, {});
     const ticks2 = (q) => p2.reduce((m, { r }) => { (r.answers[q] || []).forEach((v) => { m[v] = (m[v] || 0) + 1; }); return m; }, {});
     const blockers = ticks2('q5');
     const top = by2(({ r }) => r.answers.q6 || '(none)');
-    const label = (q, val) => { const o = (SURVEY.Q[q].options || SURVEY.Q.q5.options).find((x) => x.v === val); return o ? o.label : val; };
-    const table = (obj, q, d = n) => '<table>' + Object.entries(obj).sort((x, y) => y[1] - x[1]).map(([k, c]) => `<tr><td>${esc(q ? label(q, k) : k)}</td><td>${c}</td><td class="muted">${pct(c, d)}</td></tr>`).join('') + '</table>';
+    const table = (obj, q, d = n) => '<table>' + Object.entries(obj).sort((x, y) => y[1] - x[1]).map(([k, c]) => `<tr><td>${esc(q ? lab(q, k) : k)}</td><td>${c}</td><td class="muted">${pct(c, d)}</td></tr>`).join('') + '</table>';
     const t2 = (obj, q) => table(obj, q, n2);
+    const PATH = { connected: 'AI connected to company systems', paste: 'Staff paste data into AI', noai: 'No AI with company data' };
     v.innerHTML = `
-      <p class="muted">Read software and AI-native companies apart from traditional ones before drawing conclusions.</p>
-      <div class="card"><b>Decisions</b>${table(by((x) => x.s.decision))}</div>
-      <div class="card"><b>Paths</b>${table(by((x) => x.s.path))}</div>
+      <p class="muted">Every count in one place. Read software and AI-native companies apart from traditional ones before drawing conclusions.</p>
+      <div class="card"><b>Decisions</b>${table(by((x) => (VERDICT[x.s.decision] || [x.s.decision])[0]))}</div>
+      <div class="card"><b>How AI touches their data</b>${table(by((x) => PATH[x.s.path] || x.s.path))}</div>
       <div class="card"><b>How far people got</b>${table(by(({ r }) => partsLabel(r)))}<p class="muted">Part 2 opens only for good fits. The questions from Part 2 (teams, blockers, sign-in, systems) are counted only for people who reached it.</p></div>
-      <div class="card"><b>A or B (connected path, ${conn.length})</b>${table(conn.reduce((m, x) => { m[x.s.label] = (m[x.s.label] || 0) + 1; return m; }, {}))}</div>
-      <div class="card"><b>Visibility</b><p>Low visibility flag: ${list.filter((x) => x.s.lowVisibility).length} of ${n}. Confidence gap among AI users: AI tools ${ai.filter((x) => x.s.gapAI).length}, people ${ai.filter((x) => x.s.gapPeople).length}, of ${ai.length}.</p></div>
       <p class="muted">The cards below use Part 2 answers, so percentages are of the ${n2} people who reached Part 2.</p>
-      <div class="card"><b>What slowed AI (Q5, all ticks)</b>${t2(blockers, 'q5')}</div>
-      <div class="card"><b>What mattered most (Q6)</b>${t2(top, 'q5')}</div>
+      <div class="card"><b>What slowed AI (all ticks)</b>${t2(blockers, 'q5')}</div>
+      <div class="card"><b>What mattered most</b>${t2(top, 'q5')}</div>
       <div class="card"><b>How staff sign in</b>${t2(by2(({ r }) => r.answers.idp1 || '(not asked)'), 'idp1')}</div>
       <div class="card"><b>Systems used for staff accounts</b>${t2(p2.reduce((m, { r }) => { (r.answers.idp2 || []).forEach((v) => { const k = v === 'other' && r.answers.idp2o ? r.answers.idp2o : v; m[k] = (m[k] || 0) + 1; }); return m; }, {}), 'idp2')}</div>
       <div class="card"><b>How access inside each tool is set</b>${t2(by2(({ r }) => r.answers.idp3 || '(not asked)'), 'idp3')}</div>
+      <div class="card"><b>Who looks after access</b>${t2(by2(({ r }) => r.answers.idp4 || '(not asked)'), 'idp4')}</div>
       <div class="card"><b>Kinds of connected AI tools (connected path, ${p2c.length})</b>${table(ticksC('idp8'), 'idp8', p2c.length)}</div>
       <div class="card"><b>Where important data lives</b>${t2(ticks2('idp5'), 'idp5')}</div>
       <div class="card"><b>Where systems run</b>${t2(by2(({ r }) => r.answers.idp6 || '(not asked)'), 'idp6')}</div>
       <div class="card"><b>Accounts AI tools use (connected path, ${p2c.length})</b>${table(ticksC('idp7'), 'idp7', p2c.length)}</div>
       <p class="muted">Part 1 answers, of all ${n} people:</p>
-      <div class="card"><b>How complete their list of who can see customer data is (Q7), by path</b>${['connected', 'paste', 'noai'].map((pth) => { const rows = list.filter((x) => x.s.path === pth); return rows.length ? `<p class="muted">${pth} (${rows.length})</p>` + table(q7rows(rows), null, rows.length) : ''; }).join('')}</div>
-      <div class="card"><b>Could the last AI tool be limited to part of a system? (Q14, connected path, ${conn.length})</b>${table(conn.reduce((m, { r }) => { const k = r.answers.q14 || '(not asked)'; m[k] = (m[k] || 0) + 1; return m; }, {}), 'q14', conn.length)}</div>
-      <div class="card"><b>Last check of what AI tools can reach (Q16, connected path, ${conn.length})</b>${table(conn.reduce((m, { r }) => { const k = r.answers.q16 || '(not asked)'; m[k] = (m[k] || 0) + 1; return m; }, {}), 'q16', conn.length)}</div>
-      <div class="card"><b>What happened in the last 12 months (Q19, all ticks)</b>${table(ticks1('q19'), 'q19')}</div>
-      <div class="card"><b>What an AI tool did (Q20, all ticks, AI users ${ai.length})</b>${table(ticks1('q20'), 'q20', ai.length)}</div>
+      <div class="card"><b>How complete their list of who can see customer data is</b>${['connected', 'paste', 'noai'].map((pth) => { const rows = list.filter((x) => x.s.path === pth); return rows.length ? `<p class="muted">${PATH[pth]} (${rows.length})</p>` + table(q7rows(rows), null, rows.length) : ''; }).join('')}</div>
+      <div class="card"><b>Could the last AI tool be limited to part of a system? (connected path, ${conn.length})</b>${table(conn.reduce((m, { r }) => { const k = r.answers.q14 || '(not asked)'; m[k] = (m[k] || 0) + 1; return m; }, {}), 'q14', conn.length)}</div>
+      <div class="card"><b>Last check of what AI tools can reach (connected path, ${conn.length})</b>${table(conn.reduce((m, { r }) => { const k = r.answers.q16 || '(not asked)'; m[k] = (m[k] || 0) + 1; return m; }, {}), 'q16', conn.length)}</div>
+      <div class="card"><b>What happened in the last 12 months (all ticks)</b>${table(ticks1('q19'), 'q19')}</div>
+      <div class="card"><b>What an AI tool did (all ticks, AI users ${ai.length})</b>${table(ticks1('q20'), 'q20', ai.length)}</div>
+      <div class="card"><b>Can a person be limited to part of a system?</b>${table(by(({ r }) => r.answers.q22 || '(not asked)'), 'q22')}</div>
       <div class="card"><b>Time spent on access changes last month</b>${table(by(({ r }) => r.answers.acc1 || '(not asked)'), 'acc1')}</div>
-      <div class="card"><b>Language</b>${table(by(({ r }) => r.lang || 'en'))}</div>`;
+      <div class="card"><b>What happened to old access</b>${table(by(({ r }) => r.answers.q24 || '(not asked)'), 'q24')}</div>
+      <div class="card"><b>Language</b>${table(by(({ r }) => ((r.lang || 'en') === 'el' ? 'Greek' : 'English')))}</div>`;
   }
 
   $('#export').addEventListener('click', () => {
-    const cols = ['id', 'session', 'parts', 'completed_at', 'source', 'lang', 'name', 'contact', 'decision', 'strongest', 'why', 'behaviour', 'problem', 'profile', 'path', 'label', 'aAI', 'aGen', 'b', 'lowVisibility', 'gapAI', 'gapPeople', 'wantsCall', 'signin', 'systems', 'answers'];
+    const cols = ['id', 'session', 'parts', 'completed_at', 'source', 'lang', 'name', 'contact', 'decision', 'strongest', 'leans', 'why', 'first_question', 'behaviour', 'problem', 'profile', 'path', 'label', 'lowVisibility', 'gapAI', 'gapPeople', 'wantsCall', 'signin', 'systems', 'answers'];
     const lines = [cols.join(',')].concat(scored().map(({ r, s }) => {
-      const rec = Object.assign({}, s, { id: r.id, session: r.session, parts: partsLabel(r), completed_at: r.completed_at, source: r.source, lang: r.lang || 'en', signin: signin(r.answers), systems: systems(r.answers), name: r.name || r.answers.name, contact: r.contact || r.answers.contact, why: s.why.join('; '), answers: JSON.stringify(r.answers) });
+      const A = ideaFor(r.answers, 'A'), B = ideaFor(r.answers, 'B');
+      const rec = Object.assign({}, s, { id: r.id, session: r.session, parts: partsLabel(r), completed_at: r.completed_at, source: r.source, lang: r.lang || 'en', signin: signin(r.answers), systems: systems(r.answers), name: r.name || r.answers.name, contact: r.contact || r.answers.contact, leans: lean(A, B), why: whyLines(r.answers, s, A, B).slice(1).join(' '), first_question: firstQuestion(r.answers), answers: JSON.stringify(r.answers) });
       return cols.map((c) => '"' + String(rec[c] == null ? '' : rec[c]).replace(/"/g, '""') + '"').join(',');
     }));
     const a = document.createElement('a');
