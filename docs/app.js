@@ -7,7 +7,7 @@
   const STORE_KEY = 'aiSurvey.' + S.VERSION + '.progress';
   const DONE_KEY = 'aiSurvey.' + S.VERSION + '.submitted';
   const LOCAL_RESPONSES = 'aiSurvey.localResponses';
-  const SECONDS_PER_QUESTION = 25;
+  const SECONDS_PER_QUESTION = 28;
   const app = document.getElementById('app');
   const top = document.getElementById('top');
 

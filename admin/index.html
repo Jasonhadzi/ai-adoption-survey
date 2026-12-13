@@ -188,6 +188,7 @@
       <div class="card"><b>Visibility</b><p>Low visibility flag: ${list.filter((x) => x.s.lowVisibility).length} of ${n}. Confidence gap among AI users: AI tools ${ai.filter((x) => x.s.gapAI).length}, people ${ai.filter((x) => x.s.gapPeople).length}, of ${ai.length}.</p></div>
       <div class="card"><b>What slowed AI (Q5, all ticks)</b>${table(blockers, 'q5')}</div>
       <div class="card"><b>What mattered most (Q6)</b>${table(top, 'q5')}</div>
+      <div class="card"><b>Time spent on access changes last month</b>${table(by(({ r }) => r.answers.acc1 || '(not asked)'), 'acc1')}</div>
       <div class="card"><b>How staff sign in</b>${table(by(({ r }) => r.answers.idp1 || '(not asked)'), 'idp1')}</div>
       <div class="card"><b>Systems used for staff accounts</b>${table(list.reduce((m, { r }) => { (r.answers.idp2 || []).forEach((v) => { const k = v === 'other' && r.answers.idp2o ? r.answers.idp2o : v; m[k] = (m[k] || 0) + 1; }); return m; }, {}), 'idp2')}</div>
       <div class="card"><b>How access inside each tool is set</b>${table(by(({ r }) => r.answers.idp3 || '(not asked)'), 'idp3')}</div>

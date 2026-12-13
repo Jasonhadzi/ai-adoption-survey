@@ -74,15 +74,15 @@ const base = {
   q4: { sales: ['uses', 'held'], finance: ['neither'], ops: ['dk'], hr: ['neither'], eng: ['uses'] },
   q5: ['cost', 'worry_ai'], q6: 'worry_ai',
   q7: { people: 'mostly', ai: 'complete' },
-  q22: 'some', q23: '4-6', q24: 'some',
+  q22: 'some', q23: '4-6', acc1: '1-5h', q24: 'some',
   idp1: 'separate', idp2: ['entra'], idp4: 'one', idp5: ['erp', 'sheets'], idp6: 'onprem',
   q25: 'couldnt', q27: ['spreadsheets'],
-  q29: 'cto', q30: 'finance', q31: 'yes', name: 'Alex Test', contact: 'alex@example.com',
+  q30: 'finance', q31: 'yes', name: 'Alex Test', contact: 'alex@example.com',
 };
 const P = {
   connected: Object.assign({}, base, {
-    q8: 'connected', q9: ['crm', 'email'], q10: '3-5', idp8: ['builtin', 'built'], q11: 'yes',
-    q12: '3-5', q13: ['perapp', 'review'], q14: 'allornone', q15: 'yes', q16: 'never',
+    q8: 'connected', q9: ['crm', 'email'], idp8: ['builtin', 'built'], q11: 'yes', acc1: '5-20h',
+    q12: '3-5', q14: 'allornone', q15: 'yes', q16: 'never',
     q19: ['refused', 'keptaway', 'delayed', 'deal'], q20: ['leak'],
     q21: 'Sales wanted the CRM bot on all client records, "every" account.\nOur CTO said no, so we limited it to two reps.',
     q26: 'no', q27: ['spreadsheets', 'ai_bought'], q28: 'Built an internal AI proxy, about $20k a year',
@@ -92,11 +92,11 @@ const P = {
     q1: 'ceo', q2: '11-49', q3: 'accounting', q5: ['legal'],
     q8: 'paste', q17: ['contacts', 'financials'],
     q19: ['none'], q20: ['none'], q21: "hasn't come up", q26: 'unsure_doubt',
-    q31: 'later', q29: 'ceo',
+    q31: 'later',
   }),
   noaiYes: Object.assign({}, base, {
     q1: 'biz', q2: '201-500', q3: 'manufacturing', q5: ['untried'],
-    q7: { people: 'complete', ai: 'na' },
+    q7: { people: 'complete', ai: 'notapp' },
     q8: 'neither', q18: 'yes', q19: ['review'], q20: ['close'], q21: 'Ops asked for an AI ordering assistant; the owner said wait.',
     q27: ['nothing_yet'], q31: 'no', name: undefined, contact: undefined,
   }),
@@ -121,11 +121,11 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
   };
   EXPECT.unsure = EXPECT.noaiNo;
   const QSET = {
-    connected: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31],
-    paste: [1, 2, 3, 4, 5, 7, 8, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31],
-    noaiYes: [1, 2, 3, 4, 5, 7, 8, 18, 19, 20, 21, 22, 23, 24, 25, 27, 29, 30, 31],
-    noaiNo: [1, 2, 3, 4, 5, 7, 8, 18, 22, 23, 24, 25, 27, 29, 30, 31],
-    unsure: [1, 2, 3, 4, 5, 7, 8, 18, 22, 23, 24, 25, 27, 28, 29, 30, 31],
+    connected: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31],
+    paste: [1, 2, 3, 4, 5, 7, 8, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31],
+    noaiYes: [1, 2, 3, 4, 5, 7, 8, 18, 19, 20, 21, 22, 23, 24, 25, 27, 30, 31],
+    noaiNo: [1, 2, 3, 4, 5, 7, 8, 18, 22, 23, 24, 25, 27, 30, 31],
+    unsure: [1, 2, 3, 4, 5, 7, 8, 18, 22, 23, 24, 25, 27, 28, 30, 31],
   };
   const IDP_ALL = ['idp8', 'idp1', 'idp2', 'idp2o', 'idp3', 'idp4', 'idp5', 'idp6', 'idp7'];
   const IDP_BASIC = ['idp1', 'idp2', 'idp4', 'idp5', 'idp6'];
@@ -144,6 +144,7 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     const p = r.payload;
     checkEq(`${k}: payload columns`, Object.keys(p).sort(), ['answers', 'completed_at', 'contact', 'duration_seconds', 'id', 'lang', 'name', 'path', 'ref', 'source', 'survey_version', 'user_agent', 'wants_call']);
     checkEq(`${k}: language stored`, p.lang, 'en');
+    check(`${k}: time-on-access question shown after Q23`, r.screens.some((s) => s.qs.join() === 'q22,q23,acc1,q24'), r.screens.map((s) => s.qs));
     checkEq(`${k}: sign-in questions shown`, r.screens.flatMap((s) => s.qs).filter((q) => q.startsWith('idp')), IDPSET[k]);
     checkEq(`${k}: path`, p.path, PATHNAME[k]);
     checkEq(`${k}: source/ref`, [p.source, p.ref], ['cold', 'jane']);
@@ -154,6 +155,7 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     const want = {};
     for (const n of QSET[k]) { const id = 'q' + n; if (P[k][id] !== undefined) want[id] = P[k][id]; }
     for (const id of IDPSET[k]) want[id] = P[k][id];
+    want.acc1 = P[k].acc1;
     if (P[k].name) { want.name = P[k].name; want.contact = P[k].contact; }
     const rb = (P[k].q5 || []).filter((v) => SURVEY.REAL_BLOCKERS.includes(v));
     if (rb.length === 1) want.q6 = rb[0];
@@ -192,7 +194,7 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     r6.focus(); r6.click();
     check('Q6: focus stays on the radio just picked (keyboard users)', t.d.activeElement && t.d.activeElement.isConnected && t.d.activeElement.value === 'vendor', t.d.activeElement && t.d.activeElement.tagName);
     t.pick('q5', 'vendor'); // untick the chosen one
-    check('Q6 answer cleared when its blocker is unticked', !JSON.parse(t.w.localStorage.getItem('aiSurvey.v13.progress')).answers.q6);
+    check('Q6 answer cleared when its blocker is unticked', !JSON.parse(t.w.localStorage.getItem('aiSurvey.v14.progress')).answers.q6);
     t.pick('q5', 'nothing');
     checkEq('Q5 "Nothing" clears the rest', [...t.d.querySelectorAll('#block-q5 input:checked')].map((i) => i.value), ['nothing']);
     check('Q6 hidden after Nothing', !t.visibleQuestions().includes('q6'));
@@ -201,7 +203,7 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     t.pick('q5', 'unsure');
     checkEq('Q5 Not sure exclusive', [...t.d.querySelectorAll('#block-q5 input:checked')].map((i) => i.value), ['unsure']);
     t.pick('q5', 'cost'); t.next();
-    const st = JSON.parse(t.w.localStorage.getItem('aiSurvey.v13.progress'));
+    const st = JSON.parse(t.w.localStorage.getItem('aiSurvey.v14.progress'));
     checkEq('Q4 grid exclusives', st.answers.q4, { sales: ['uses', 'held'], finance: ['uses'], ops: ['held'], hr: ['dk'], eng: ['uses'] });
     // Q7 grid needs both rows
     t.grid('q7', 'people', 'complete'); t.pick('q8', 'connected'); t.next();
@@ -211,17 +213,12 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     t.grid('q7', 'ai', 'gaps'); t.next();
     t.pick('q9', 'unsure'); t.pick('q9', 'crm');
     checkEq('Q9 Not sure is exclusive', [...t.d.querySelectorAll('#block-q9 input:checked')].map((i) => i.value), ['crm']);
-    t.pick('q10', '1-2'); t.pick('idp8', 'unsure'); t.pick('idp8', 'chatbot');
+    t.pick('idp8', 'unsure'); t.pick('idp8', 'chatbot');
     checkEq('AI kinds: Not sure is exclusive', [...t.d.querySelectorAll('#block-idp8 input:checked')].map((i) => i.value), ['chatbot']);
     t.pick('q11', 'no'); t.next();
-    t.pick('q12', 'none');
-    check('Q13 hidden when Q12 = None', !t.visibleQuestions().includes('q13'));
-    t.pick('q12', '1-2');
-    check('Q13 back when Q12 changes', t.visibleQuestions().includes('q13'));
-    t.pick('q14', 'yes_did'); t.next();
-    checkEq('Q13 required when shown', t.errors(), ['q13']);
-    t.pick('q12', 'none'); t.next();
-    check('Q13 not required when hidden', t.errors().length === 0, t.errors());
+    checkEq('recent tool screen: two questions', t.visibleQuestions(), ['q12', 'q14']);
+    t.pick('q12', 'none'); t.pick('q14', 'yes_did'); t.next();
+    check('recent tool screen: no hidden requirement', t.errors().length === 0, t.errors());
   }
 
   // ===== 3. Changing your mind =====
@@ -241,21 +238,10 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
       t.next(); await t.settle();
     }
     const p = t.sent[0].body;
-    const stale = ['q9', 'q10', 'idp8', 'q11', 'q12', 'q13', 'q14', 'q15', 'q16'].filter((q) => q in p.answers);
+    const stale = ['q9', 'idp8', 'q11', 'q12', 'q14', 'q15', 'q16'].filter((q) => q in p.answers);
     checkEq('connected -> paste: no stale Part 3 answers stored', stale, []);
     checkEq('connected -> paste: path', p.path, 'paste');
     check('connected -> paste: kept Part 5 answers', eq(p.answers.q19, P.connected.q19));
-  }
-  {
-    // connected with Q12 None, then switch Q12 to 6+: Q13 must be asked and the derived 'inherited' must go
-    const a = Object.assign({}, P.connected, { q12: 'none', q13: undefined });
-    const t = open({ config: DB }); t.start();
-    for (let i = 0; i < 6; i++) { fillScreen(t, a); t.next(); } // now on 'overtime'
-    t.back(); t.pick('q12', '6+'); t.next();
-    checkEq('Q12 None -> 6+: Q13 now required', t.errors(), ['q13']);
-    t.pick('q13', 'central'); t.next();
-    for (let i = 0; i < 10 && t.heading() !== 'Thank you!'; i++) { fillScreen(t, a); t.next(); await t.settle(); }
-    checkEq('Q12 None -> 6+: stored Q13 is the real answer', t.sent[0].body.answers.q13, ['central']);
   }
   {
     // Q18 yes then back to no: Part 5 answers dropped
@@ -300,8 +286,9 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     t.type('q21', '   '); t.next(); checkEq('Q21 whitespace does not count', t.errors(), ['q21']);
     for (let i = 0; i < 5; i++) { fillScreen(t, P.paste); t.next(); }
     t.pick('q31', 'no'); t.next(); await t.settle();
-    checkEq('Q29/Q30 required, name not required on No thanks', t.errors(), ['q29', 'q30']);
-    t.pick('q31', 'later'); t.select('q29', 'ceo'); t.select('q30', 'none'); t.next();
+    checkEq('Q30 required on No thanks', t.errors(), ['q30']);
+    checkEq('No thanks hides name and contact', t.visibleQuestions(), ['q30', 'q31']);
+    t.pick('q31', 'later'); t.select('q30', 'none'); t.next();
     checkEq('Maybe later requires name and contact', t.errors(), ['name', 'contact']);
     check('optional tag removed when required', t.d.querySelector('[data-opt="name"]').textContent === '');
   }
@@ -315,15 +302,15 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     check('failure: stays on form', t.heading() === 'Last few');
     check('failure: retry button', t.d.getElementById('next').textContent === 'Try sending again' && !t.d.getElementById('next').disabled);
     check('failure: message', /couldn't be sent/.test(t.d.getElementById('error-summary').textContent));
-    check('failure: progress kept', !!t.w.localStorage.getItem('aiSurvey.v13.progress'));
+    check('failure: progress kept', !!t.w.localStorage.getItem('aiSurvey.v14.progress'));
     t.next(); await t.settle();
     check('retry: sent and thanked', t.sent.length === 2 && t.heading() === 'Thank you!');
     check('retry: same id', t.sent[0].body.id === t.sent[1].body.id);
     const req = t.sent[1];
     checkEq('request url', req.url, 'https://abc.supabase.co/rest/v1/responses');
     checkEq('request headers', req.init.headers, { 'Content-Type': 'application/json', apikey: 'eyJanon.key', Prefer: 'return=minimal', Authorization: 'Bearer eyJanon.key' });
-    check('progress cleared after send', !t.w.localStorage.getItem('aiSurvey.v13.progress'));
-    check('done flag set', !!t.w.localStorage.getItem('aiSurvey.v13.submitted'));
+    check('progress cleared after send', !t.w.localStorage.getItem('aiSurvey.v14.progress'));
+    check('done flag set', !!t.w.localStorage.getItem('aiSurvey.v14.submitted'));
   }
   {
     const t = open({ config: Object.assign({}, DB, { supabaseAnonKey: 'sb_publishable_abc' }) }); t.start();
@@ -362,13 +349,13 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     const t1 = open({ config: DB, url: 'https://x.github.io/s/?src=friends' }); t1.start();
     for (let i = 0; i < 4; i++) { fillScreen(t1, P.connected); t1.next(); }
     t1.pick('q9', 'crm');
-    const storage = { 'aiSurvey.v13.progress': t1.w.localStorage.getItem('aiSurvey.v13.progress') };
+    const storage = { 'aiSurvey.v14.progress': t1.w.localStorage.getItem('aiSurvey.v14.progress') };
     const t2 = open({ config: DB, url: 'https://x.github.io/s/', storage });
     check('resume: lands on the same screen', t2.heading() === 'Your connected AI tools', t2.heading());
     check('resume: answer restored', t2.d.querySelector('#block-q9 input[value=crm]').checked);
     for (let i = 0; i < 14 && t2.heading() !== 'Thank you!'; i++) { fillScreen(t2, P.connected); t2.next(); await t2.settle(); }
     const p = t2.sent[0].body;
-    check('resume: same id and source kept', p.id === JSON.parse(storage['aiSurvey.v13.progress']).id && p.source === 'friends', [p.source]);
+    check('resume: same id and source kept', p.id === JSON.parse(storage['aiSurvey.v14.progress']).id && p.source === 'friends', [p.source]);
     checkEq('resume: Q9 not doubled', [...p.answers.q9].sort(), ['crm', 'email']);
   }
   {
@@ -388,16 +375,16 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     const c = s('connected', { q21Score: 4, spendNamed: true });
     // Behaviour: Q19 refused3+keptaway3+delayed2+deal3=11 -> cap 9; Q20 leak 4; Q27 ai_bought named 4; Q21 4 = 21
     checkEq('connected behaviour', c.behaviour, 21);
-    // Problem: Q12 3-5 2, Q13 perapp 2, Q14 allornone+Q22 some 3, Q15 2, Q16 never 3, Q23 4-6 2, Q24 some 2, Q25 couldnt 3, Q26 no 2, Q27 spreadsheets 2 = 23
-    checkEq('connected problem', c.problem, 23);
-    // Profile: cto 2, 50-200 3, teams sales+eng 2, 3-5 tools 1, q29 cto = q1 2 = 10
-    checkEq('connected profile', c.profile, 10);
+    // Problem: Q12 3-5 2, idp3 manual 2, Q14 allornone+Q22 some 3, Q15 2, Q16 never 3, Q23 4-6 2, acc1 5-20h 2, Q24 some 2, Q25 couldnt 3, Q26 no 2, Q27 spreadsheets 2 = 25
+    checkEq('connected problem', c.problem, 25);
+    // Profile: cto 2, 50-200 3, teams sales+eng 2, Q11 acts on its own 1, Q30 finance != cto 0 = 8
+    checkEq('connected profile', c.profile, 8);
     // vis: q16 never, q25 couldnt, q26 no (connected) = 3
     checkEq('connected visibility', [c.visibilityCount, c.lowVisibility], [3, true]);
     // gaps: ai complete + q26 no/q16 never; people mostly + q24 some
     checkEq('connected gaps', [c.gapAI, c.gapPeople], [true, true]);
-    // A-AI: perapp, q15 yes, q16 never = 3; A-gen: q23 4-6, q24 some, spreadsheets = 3; B: q14 allornone+limits, refused, keptaway = 3
-    checkEq('connected A/B', [c.aAI, c.aGen, c.b, c.label], [3, 3, 3, 'Both']);
+    // A-AI: q12 3-5, q15 yes, q16 never = 3; A-gen: q23 4-6, acc1 5-20h, q24 some, spreadsheets = 4; B: q14 allornone+limits, refused, keptaway = 3
+    checkEq('connected A/B', [c.aAI, c.aGen, c.b, c.label], [3, 4, 3, 'Both']);
     checkEq('connected decision', [c.decision, c.strongest], ['Interview now', true]);
     const c2 = s('connected', { q21Score: 0, spendNamed: false });
     // Behaviour 9+4+2+0 = 15; proof via Q20 leak -> still interview; strongest needs 2 -> serious only = 1
@@ -406,10 +393,10 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
   {
     const p = s('paste', { q21Score: 0 });
     checkEq('paste behaviour', p.behaviour, 0);
-    // Problem: q23 4-6 2, q24 some 2, q25 couldnt 3, q26 doubt 0, q27 spreadsheets 2 = 9
-    checkEq('paste problem / bar', [p.problem, p.problemBar], [9, 5]);
-    // Profile: ceo 2, 11-49 2, teams 2, q29 ceo match 2 = 8
-    checkEq('paste profile', p.profile, 8);
+    // Problem: q23 4-6 2, acc1 1-5h 1, q24 some 2, q25 couldnt 3, q26 doubt 0, q27 spreadsheets 2 = 10
+    checkEq('paste problem / bar', [p.problem, p.problemBar], [10, 5]);
+    // Profile: ceo 2, 11-49 2, teams 2, q30 finance != ceo 0 = 6
+    checkEq('paste profile', p.profile, 6);
     // vis: q26 doubt 1, q25 couldnt 1 = 2 -> low
     checkEq('paste visibility', [p.visibilityCount, p.lowVisibility], [2, true]);
     checkEq('paste gaps', [p.gapAI, p.gapPeople], [true, true]);
@@ -420,9 +407,9 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     // Behaviour: review 2 + close 3 + story 1 = 6
     checkEq('noaiYes behaviour', n.behaviour, 6);
     checkEq('noaiYes decision (No thanks wins)', n.decision, 'No invite');
-    // Problem: q23 2 + q24 2 + q25 3 = 7 (nothing_yet 0)
-    checkEq('noaiYes problem', n.problem, 7);
-    // Profile: biz 0, 201-500 3, teams 2 = 5; q29 cto != biz
+    // Problem: q23 2 + acc1 1 + q24 2 + q25 3 = 8 (nothing_yet 0)
+    checkEq('noaiYes problem', n.problem, 8);
+    // Profile: biz 0, 201-500 3, teams 2 = 5; q30 finance != biz
     checkEq('noaiYes profile', n.profile, 5);
     checkEq('noaiYes gaps (no AI -> none)', [n.gapAI, n.gapPeople], [false, false]);
     const nn = s('noaiNo', {});
@@ -432,7 +419,7 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     checkEq('noaiNo with yes: no AI contact -> Not now', nn2.decision, 'Not now');
     const u = s('unsure', {});
     // Q27 people_tool + settings: 1 once; held back sales -> AI contact
-    checkEq('unsure: q27 general access once', u.problem, 2 + 2 + 3 + 1);
+    checkEq('unsure: q27 general access once', u.problem, 2 + 1 + 2 + 3 + 1);
     checkEq('unsure: Maybe via held-back team', u.decision, 'Maybe');
   }
   {
@@ -503,7 +490,7 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     check('progress bar does not shrink when Q18 = Yes', parseInt(after) >= parseInt(before), { before, after });
     // time estimate vs spec's 12 minutes
     const first = runs.connected.screens[0].progress.time;
-    check('first-screen time estimate matches the ~14 min the invite promises', /1[3-5] min/.test(first), first);
+    check('first-screen time estimate matches the ~15 min the welcome screen promises', /1[4-6] min/.test(first), first);
     const t2 = open({ config: DB });
     check('main region is not aria-live (screen readers re-read whole screens)', !t2.d.getElementById('app').hasAttribute('aria-live'));
     check('spec definitions of "AI tool" and "agent" are shown somewhere', /takes actions on its own/i.test(fs.readFileSync(path.join(__dirname, '..', 'docs', 'questions.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'docs', 'app.js'), 'utf8')));
@@ -582,7 +569,7 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     t.click('#lang-top');
     check('switch back: English again', t.heading() === 'About you and your company');
     t.click('#lang-top');
-    const saved = JSON.parse(t.w.localStorage.getItem('aiSurvey.v13.progress'));
+    const saved = JSON.parse(t.w.localStorage.getItem('aiSurvey.v14.progress'));
     checkEq('switch: language remembered on this device', saved.lang, 'el');
   }
 

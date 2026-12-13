@@ -1,6 +1,6 @@
 # AI adoption survey
 
-A small static survey site in English and Greek: grouped screens, branching, a progress bar, saved progress, and a private results page that scores the answers. No build step and no framework. It takes about 14 minutes, less for companies not yet using AI.
+A small static survey site in English and Greek: grouped screens, branching, a progress bar, saved progress, and a private results page that scores the answers. No build step and no framework. It takes about 15 minutes for companies already using AI and about 10 for the rest.
 
 - `docs/`: the survey people fill in. This is the only folder GitHub Pages serves.
   - `index.html`, `styles.css`, `app.js`: the page and its logic
@@ -18,7 +18,7 @@ A small static survey site in English and Greek: grouped screens, branching, a p
 3. Open **Project Settings > API Keys**. Copy the **Project URL** and the public key (either the `anon` key or the newer `sb_publishable_...` key, both work) into `docs/config.js`. Never use the secret or `service_role` key here.
 4. Commit and push.
 
-**Already ran the SQL for an earlier version?** Run `setup/supabase.sql` again. It is safe to run more than once, and it adds the `lang` column and accepts version v13. Without it, new responses are refused.
+**Already ran the SQL for an earlier version?** Run `setup/supabase.sql` again. It is safe to run more than once, and it adds the `lang` column and accepts the current version (v14). Without it, new responses are refused.
 
 Until `docs/config.js` is filled in, the site runs in test mode: responses are kept only in the browser that filled them in, and a yellow note says so.
 

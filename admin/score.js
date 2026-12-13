@@ -34,12 +34,13 @@
     // ---- Problem
     let problem = 0;
     problem += { '6+': 3, '3-5': 2, none: 2, '1-2': 1 }[a.q12] || 0;
-    if (has(a.q13, 'perapp', 'custom')) problem += 2;
+    if (a.idp3 === 'manual') problem += 2;
     const q22Limits = a.q22 === 'most' || a.q22 === 'some';
     if (a.q14 === 'allornone') problem += q22Limits ? 3 : 1;
     if (a.q15 === 'yes') problem += 2;
     problem += { never: 3, '1y+': 2, '3-12m': 1 }[a.q16] || 0;
     problem += { '7+': 3, '4-6': 2, '2-3': 1 }[a.q23] || 0;
+    problem += { '20h+': 3, '5-20h': 2, '1-5h': 1 }[a.acc1] || 0;
     problem += { mostly: 3, some: 2, slow: 2 }[a.q24] || 0;
     problem += { couldnt: 3, week: 2 }[a.q25] || 0;
     problem += { no: 2, outdated: 1 }[a.q26] || 0;
@@ -54,8 +55,8 @@
     profile += { '50-200': 3, '201-500': 3, '11-49': 2, '501-2000': 2 }[a.q2] || 0;
     const teams = Object.values(a.q4 || {}).filter((r) => has(r, 'uses', 'held')).length;
     profile += Math.min(teams, 2);
-    if (['3-5', '6-10', '10+'].includes(a.q10) || a.q11 === 'yes') profile += 1;
-    const decidesMatch = a.q1 && a.q1 !== 'other' && (a.q29 === a.q1 || a.q30 === a.q1);
+    if (a.q11 === 'yes' || (a.idp8 || []).filter((v) => v !== 'unsure').length >= 2) profile += 1;
+    const decidesMatch = a.q1 && a.q1 !== 'other' && a.q30 === a.q1;
     if (decidesMatch) profile += 2;
 
     // ---- Visibility flag
@@ -79,9 +80,10 @@
     // ---- A or B (connected only)
     let label = 'not readable', aAI = null, aGen = null, b = null;
     if (path === 'connected') {
-      aAI = (has(a.q13, 'perapp') ? 1 : 0) + (a.q15 === 'yes' ? 1 : 0) + (a.q16 === '1y+' || a.q16 === 'never' ? 1 : 0);
+      aAI = (a.q12 === '3-5' || a.q12 === '6+' || a.idp3 === 'manual' ? 1 : 0) + (a.q15 === 'yes' ? 1 : 0) + (a.q16 === '1y+' || a.q16 === 'never' ? 1 : 0);
       aGen = (a.q23 === '4-6' || a.q23 === '7+' ? 1 : 0) + (a.q24 === 'some' || a.q24 === 'mostly' ? 1 : 0)
-        + (has(a.q27, 'spreadsheets') ? 1 : 0) + (has(a.q27, 'putoff') ? 1 : 0);
+        + (has(a.q27, 'spreadsheets') ? 1 : 0) + (has(a.q27, 'putoff') ? 1 : 0)
+        + (a.acc1 === '5-20h' || a.acc1 === '20h+' ? 1 : 0);
       b = (a.q12 === 'none' ? 1 : 0) + (a.q14 === 'allornone' && q22Limits ? 1 : 0)
         + (has(a.q19, 'refused') ? 1 : 0) + (has(a.q19, 'stopped', 'keptaway', 'lessdata') ? 1 : 0);
       if (aAI >= 2 && b >= 2) label = 'Both';

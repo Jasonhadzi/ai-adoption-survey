@@ -105,7 +105,8 @@
         { v: 'mostly', label: 'Mostly complete, a few gaps' },
         { v: 'gaps', label: 'Big gaps' },
         { v: 'cant', label: "We couldn't make one" },
-        { v: 'na', label: "Not sure or doesn't apply" },
+        { v: 'na', label: 'Not sure' },
+        { v: 'notapp', label: "Doesn't apply to us" },
       ],
     },
     q8: {
@@ -136,19 +137,6 @@
         { v: 'unsure', label: 'Not sure', exclusive: true },
       ],
     },
-    q10: {
-      text: 'How many different AI tools or agents are connected?',
-      help: 'Count each product or agent once, however many people use it.',
-      type: 'single',
-      layout: 'row',
-      options: [
-        { v: '1-2', label: '1 or 2' },
-        { v: '3-5', label: '3 to 5' },
-        { v: '6-10', label: '6 to 10' },
-        { v: '10+', label: 'More than 10' },
-        NOT_SURE,
-      ],
-    },
     q11: {
       text: 'Do any of them take actions on their own, like sending emails, updating records or placing orders?',
       type: 'single',
@@ -169,19 +157,6 @@
         { v: '3-5', label: '3 to 5' },
         { v: '6+', label: '6 or more' },
         NOT_SURE,
-      ],
-    },
-    q13: {
-      text: 'How was it decided what it could see and do?',
-      help: 'Tick all that apply.',
-      type: 'multi',
-      options: [
-        { v: 'inherited', label: 'It got the same access as the person who connected it' },
-        { v: 'perapp', label: "Set in each app's own settings, one app at a time" },
-        { v: 'review', label: 'A security or IT review before it went live' },
-        { v: 'custom', label: 'Custom code or rules we wrote' },
-        { v: 'central', label: 'One central tool or policy that covers all AI tools' },
-        { v: 'unsure', label: 'Not sure', exclusive: true },
       ],
     },
     q14: {
@@ -255,6 +230,7 @@
         { v: 'lessdata', label: 'We gave an AI tool fewer people or less data than we wanted' },
         { v: 'review', label: "A customer's security review asked how we control AI access" },
         { v: 'deal', label: 'A customer deal was slowed or lost over how we control AI access' },
+        { v: 'other_reason', label: 'An AI rollout was delayed or stopped for another reason (cost, quality, staff)' },
         { v: 'none', label: 'None of these', exclusive: true },
       ],
     },
@@ -285,6 +261,18 @@
         { v: 'no', label: "No, it's all of a system or none of it" },
         { v: 'unsure_someone', label: 'Not sure, someone here would know' },
         { v: 'unsure_doubt', label: 'Not sure, I doubt anyone here knows' },
+      ],
+    },
+    acc1: {
+      text: "In the last month, roughly how much time did anyone spend setting up, changing or removing people's access?",
+      help: 'Across all your systems, everyone included.',
+      type: 'single',
+      options: [
+        { v: 'lt1h', label: 'Under an hour' },
+        { v: '1-5h', label: '1 to 5 hours' },
+        { v: '5-20h', label: '5 to 20 hours' },
+        { v: '20h+', label: 'More than 20 hours' },
+        NOT_SURE,
       ],
     },
     q23: {
@@ -359,7 +347,7 @@
       text: "Once someone has an account in that system, how is their access inside each tool set?",
       type: 'single',
       options: [
-        { v: 'auto', label: 'Their group or role in the login system sets it automatically', sub: 'Their accounts in each tool are created, changed and removed for them. This is sometimes called provisioning or SCIM.' },
+        { v: 'auto', label: 'Their group or role in the login system sets it automatically', sub: 'Their accounts in each tool are created, changed and removed for them.' },
         { v: 'manual', label: 'The login system only lets them in; someone sets access inside each tool by hand' },
         { v: 'mix', label: 'It depends on the tool' },
         { v: 'unsure_someone', label: 'Not sure, someone here would know' },
@@ -459,21 +447,6 @@
       type: 'text',
       optional: true,
     },
-    q29: {
-      text: 'Who decides today what a new AI tool can access?',
-      type: 'select',
-      options: [
-        { v: 'ceo', label: 'Founder, CEO or owner' },
-        { v: 'cto', label: 'CTO or head of engineering' },
-        { v: 'it', label: 'Head of IT or security' },
-        { v: 'biz', label: 'Head of a business team' },
-        { v: 'finance', label: 'Finance' },
-        { v: 'legal', label: 'Legal or compliance' },
-        { v: 'outside', label: 'An outside IT provider' },
-        { v: 'nobody', label: 'Nobody in particular' },
-        NOT_SURE,
-      ],
-    },
     q30: {
       text: "Who approved your company's last security, IT or compliance software purchase?",
       type: 'select',
@@ -525,7 +498,8 @@
   // Per-question visibility inside a screen.
   const SHOW = {
     q6: (a) => realBlockers(a).length >= 2,
-    q13: (a) => a.q12 !== 'none',
+    name: (a) => a.q31 !== 'no',
+    contact: (a) => a.q31 !== 'no',
     q26: (a) => usesAI(a),
     q28: (a) => (a.q27 || []).some((v) => v === 'ai_bought' || v === 'people_tool'),
     idp2o: (a) => (a.idp2 || []).includes('other'),
@@ -538,7 +512,6 @@
     const out = {};
     const rb = realBlockers(a);
     if (rb.length === 1) out.q6 = rb[0];
-    if (a.q12 === 'none') out.q13 = ['inherited'];
     return out;
   }
 
@@ -547,18 +520,18 @@
     { id: 'teams', title: 'AI at your company', intro: '"AI tool" means any AI product your company uses, such as ChatGPT, Copilot or AI inside your CRM, accounting or booking software. An "agent" is an AI tool that takes actions on its own, like sending emails, updating records or placing orders.', questions: ['q4'] },
     { id: 'blockers', title: 'What slowed AI down, if anything', questions: ['q5', 'q6'] },
     { id: 'today', title: 'Where things stand', questions: ['q7', 'q8'] },
-    { id: 'connected', title: 'Your connected AI tools', questions: ['q9', 'q10', 'idp8', 'q11'], show: (a) => path(a) === 'connected' },
-    { id: 'recent', title: 'The most recent AI tool you connected', intro: 'Think of the last AI tool you connected to a system or data.', questions: ['q12', 'q13', 'q14'], show: (a) => path(a) === 'connected' },
+    { id: 'connected', title: 'Your connected AI tools', questions: ['q9', 'idp8', 'q11'], show: (a) => path(a) === 'connected' },
+    { id: 'recent', title: 'The most recent AI tool you connected', intro: 'Think of the last AI tool you connected to a system or data.', questions: ['q12', 'q14'], show: (a) => path(a) === 'connected' },
     { id: 'overtime', title: 'Your AI tools over time', questions: ['q15', 'q16'], show: (a) => path(a) === 'connected' },
     { id: 'paste', title: 'Copying and pasting into AI', questions: ['q17'], show: (a) => path(a) === 'paste' },
     { id: 'noai', title: 'AI and company data', questions: ['q18'], show: (a) => path(a) === 'noai' },
     { id: 'events', title: 'The last 12 months', questions: ['q19', 'q20'], show: seesPart5 },
     { id: 'story', title: 'One recent example', questions: ['q21'], show: seesPart5 },
-    { id: 'people', title: 'Access for people', questions: ['q22', 'q23', 'q24'] },
+    { id: 'people', title: 'Access for people', questions: ['q22', 'q23', 'acc1', 'q24'] },
     { id: 'signin', title: 'Logins and access systems', questions: ['idp1', 'idp2', 'idp2o', 'idp3', 'idp4'] },
     { id: 'systems', title: 'Your systems', questions: ['idp5', 'idp6', 'idp7'] },
     { id: 'tracking', title: 'Keeping track of access', questions: ['q25', 'q26', 'q27', 'q28'] },
-    { id: 'decisions', title: 'Last few', questions: ['q29', 'q30', 'q31', 'name', 'contact'] },
+    { id: 'decisions', title: 'Last few', questions: ['q30', 'q31', 'name', 'contact'] },
   ];
 
   const isRequired = (id, a) => {
@@ -566,7 +539,7 @@
     return !Q[id].optional;
   };
 
-  const api = { Q, SCREENS, SHOW, REAL_BLOCKERS, path, realBlockers, usesAI, seesPart5, wantsCall, derive, isRequired, usesSSO, VERSION: 'v13' };
+  const api = { Q, SCREENS, SHOW, REAL_BLOCKERS, path, realBlockers, usesAI, seesPart5, wantsCall, derive, isRequired, usesSSO, VERSION: 'v14' };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SURVEY = api;
 })(typeof window !== 'undefined' ? window : globalThis);
