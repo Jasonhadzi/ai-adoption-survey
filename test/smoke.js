@@ -26,6 +26,6 @@ const { open } = require('./harness');
   console.log(t.heading(), t.visibleQuestions()); t.pick('q27', 'spreadsheets', 'ai_bought');
   t.type('q28', 'Built an internal proxy, about 20k a year'); t.select('q30', 'finance'); t.next(); await t.settle();
   console.log('done:', t.heading(), 'sent:', t.sent.map((x) => x.body.stage), 'same session:', t.sent[1].body.session_id === t.sent[0].body.id);
-  const S = require('../admin/score.js'); const s = S.score(t.sent[1].body.answers, {});
+  const S = require('../docs/admin/score.js'); const s = S.score(t.sent[1].body.answers, {});
   console.log('decision:', s.decision, s.why, 'label:', s.label);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -7,7 +7,7 @@ const path = require('path');
 const { JSDOM } = require('jsdom');
 const { open } = require('./harness');
 const SURVEY = require('../docs/questions.js');
-const { score } = require('../admin/score.js');
+const { score } = require('../docs/admin/score.js');
 
 const STRICT = process.argv.includes('--strict');
 const DB = { supabaseUrl: 'https://abc.supabase.co', supabaseAnonKey: 'eyJanon.key', table: 'responses' };
@@ -519,12 +519,12 @@ async function throughPart1(t, ans) {
 
   // ===== 6b. Results page =====
   {
-    const html = fs.readFileSync(path.join(__dirname, '..', 'admin', 'index.html'), 'utf8');
+    const html = fs.readFileSync(path.join(__dirname, '..', 'docs', 'admin', 'index.html'), 'utf8');
     const inline = html.match(/<script>([\s\S]*?)<\/script>/)[1];
     const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), { url: 'https://x.github.io/s/admin/', runScripts: 'outside-only' });
     const w = dom.window;
     w.eval(fs.readFileSync(path.join(__dirname, '..', 'docs', 'questions.js'), 'utf8'));
-    w.eval(fs.readFileSync(path.join(__dirname, '..', 'admin', 'score.js'), 'utf8'));
+    w.eval(fs.readFileSync(path.join(__dirname, '..', 'docs', 'admin', 'score.js'), 'utf8'));
     w.eval(inline);
     const cols = ['id', 'created_at', 'survey_version', 'path', 'source', 'ref', 'name', 'contact', 'wants_call', 'lang', 'session_id', 'stage', 'fit', 'answers', 'duration_seconds', 'user_agent', 'completed_at'];
     const cell = (v) => { const s = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -543,7 +543,7 @@ async function throughPart1(t, ans) {
     };
     checkEq('admin: Part 1 and Part 2 rows merge into one per person', await loadCSV(lines.join('\r\n') + '\r\n'), `${people + 1} people, 3 answered both parts`);
     const stories = [...w.document.querySelectorAll('.story')].map((n) => n.textContent);
-    check('admin: no story question asked, so no stories to score', stories.length === 0 && /No stories yet/.test(w.document.getElementById('view').textContent), stories);
+    check('admin: opens on Results, and the old-stories tab stays hidden with no stories', stories.length === 0 && w.document.querySelector('[data-tab=stories]').hidden && w.document.querySelector('[data-tab=results]').getAttribute('aria-selected') === 'true', stories);
     w.document.querySelector('[data-tab=results]').click();
     checkEq('admin: one results row per person', w.document.querySelectorAll('tbody tr').length, people + 1);
     const tableText = w.document.querySelector('table').textContent;

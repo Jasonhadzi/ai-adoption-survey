@@ -17,7 +17,7 @@ A small static survey site in English and Greek: grouped screens, branching, a p
   - `questions.js`: every question, option and screen in English, plus the branching rules
   - `i18n.js`: the Greek version of every question and all button and message text
   - `config.js`: where the database address and public key go
-- `admin/`: the results page. Open `admin/index.html` from your own computer; it is not on the public site.
+- `docs/admin/`: the results page, at https://jasonhadzi.github.io/ai-adoption-survey/admin/ . It holds no data or keys: the CSV you pick is read inside your own browser and never uploaded. You can also open `docs/admin/index.html` from the repo folder.
 - `setup/supabase.sql`: creates the table and the insert-only rule
 - `test/`: a headless walkthrough of every path (`npm install && npm test`)
 
@@ -59,14 +59,14 @@ Answers are stored with the same codes in both languages, so scoring is the same
 ## Read the results
 
 1. In Supabase, open **Table editor > responses > Export > Export to CSV**.
-2. Open `admin/index.html` on your own computer and load the CSV. It keeps one row per person: the Part 2 row where there is one, otherwise the Part 1 row. The Parts column says "Both parts", "Part 1 only", or "Part 1 only, left during Part 2" for good fits who stopped.
-3. Tab 1: the story question (Q21) was removed in v16, so this tab only lists stories from older responses. Score those first.
-4. Tab 2: everyone with their decision (Interview now, Maybe, Not now, No invite), subtotals, A or B label, visibility flag and confidence gap. Tick "Q28 names real AI-access spend" where it does. Companies of 1 to 10 people can reach "Interview now" when they show real pain; only companies over 2,000 people are held at "Maybe". A company with no AI yet but heavy access pain reaches "Maybe", and "Interview now" when its points are well above the bar. Since v16 there is no story question, so anyone with AI contact reaches "Interview now" only with an incident or named AI-access spend.
+2. Open the results page (link above) and load the CSV. It keeps one row per person: the Part 2 row where there is one, otherwise the Part 1 row. The Parts column says "Both parts", "Part 1 only", or "Part 1 only, left during Part 2" for good fits who stopped.
+3. The page opens on Results. An "Old stories" tab appears only when older responses (before v16) include the removed story question.
+4. Results: everyone with their decision (Interview now, Maybe, Not now, No invite), subtotals, A or B label, visibility flag and confidence gap. Tick "Q28 names real AI-access spend" where it does. Companies of 1 to 10 people can reach "Interview now" when they show real pain; only companies over 2,000 people are held at "Maybe". A company with no AI yet but heavy access pain reaches "Maybe", and "Interview now" when its points are well above the bar. Since v16 there is no story question, so anyone with AI contact reaches "Interview now" only with an incident or named AI-access spend.
 5. Tab 3: how far people got, Part 1 tables for everyone (Q7 confidence by path, Q14 and Q16 for connected AI, Q19 and Q20 events, hours on access), and Part 2 tables counted against the people who reached Part 2, including how staff sign in, which account systems they use (Okta, Microsoft 365, Google Workspace and others), how access inside each tool is set, where data lives, where systems run, what kinds of AI tools are connected and which accounts they use, and the language split. These sign-in and systems questions are not scored; they are there to judge how an access layer would fit with each company's setup. Download the scored CSV if you want it in a sheet.
 
 Your story scores and ticks are kept in that browser only.
 
-The scoring follows the scoring key in the questionnaire doc. Cutoffs are a starting point; change them in `admin/score.js` after the first 10 responses.
+The scoring follows the scoring key in the questionnaire doc. Cutoffs are a starting point; change them in `docs/admin/score.js` after the first 10 responses.
 
 ## Change a question
 

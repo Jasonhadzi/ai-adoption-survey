@@ -23,6 +23,7 @@
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     details summary { cursor: pointer; color: #234be0; }
     pre { white-space: pre-wrap; font-size: 12px; }
+    .bad { color: #b3261e; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -37,23 +38,33 @@
   </div>
   <div class="card">
     <div class="tabs row">
-      <button data-tab="stories" aria-selected="true">1. Score stories (blind)</button>
-      <button data-tab="results" aria-selected="false">2. Results</button>
-      <button data-tab="summary" aria-selected="false">3. Summary</button>
+      <button data-tab="results" aria-selected="true">Results</button>
+      <button data-tab="summary" aria-selected="false">Summary</button>
+      <button data-tab="stories" aria-selected="false" hidden>Old stories</button>
     </div>
     <div id="view" style="margin-top:16px"></div>
   </div>
 </div>
-<script src="../docs/questions.js"></script>
+<script src="../questions.js"></script>
 <script src="score.js"></script>
 <script>
 (function () {
+  if (!window.SURVEY || !window.SCORING) {
+    document.getElementById('view').innerHTML = '<p class="bad">This page needs questions.js and score.js. Open it at its web address, or from the downloaded repo folder.</p>';
+    return;
+  }
   const STORY_KEY = 'aiSurvey.admin.storyScores';
   const SPEND_KEY = 'aiSurvey.admin.spendNamed';
   let rows = [];
-  let tab = 'stories';
-  const storyScores = JSON.parse(localStorage.getItem(STORY_KEY) || '{}');
-  const spendNamed = JSON.parse(localStorage.getItem(SPEND_KEY) || '{}');
+  let tab = 'results';
+  // Some browsers block storage for pages opened from disk. Fall back to memory then.
+  const store = (() => {
+    try { localStorage.setItem('aiSurvey.admin.t', '1'); localStorage.removeItem('aiSurvey.admin.t'); return localStorage; }
+    catch (e) { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; }
+  })();
+  const readJSON = (k, d) => { try { return JSON.parse(store.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
+  const storyScores = readJSON(STORY_KEY, '{}');
+  const spendNamed = readJSON(SPEND_KEY, '{}');
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -104,15 +115,21 @@
     rows = normalise(list).sort((x, y) => String(x.completed_at || x.created_at).localeCompare(String(y.completed_at || y.created_at)));
     $('#count').textContent = rows.length + ' people, ' + rows.filter((r) => r.stage === 'full').length + ' answered both parts';
     $('#export').disabled = !rows.length;
+    // The story question was removed in v16. Show its tab only for older rows that have one.
+    $('[data-tab=stories]').hidden = !rows.some((r) => r.answers.q21);
     render();
   }
 
   $('#file').addEventListener('change', async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    const text = await f.text();
-    load(f.name.endsWith('.json') ? JSON.parse(text) : parseCSV(text));
+    try {
+      const text = await f.text();
+      load(f.name.endsWith('.json') ? JSON.parse(text) : parseCSV(text));
+    } catch (err) {
+      $('#view').innerHTML = '<p class="bad">Could not read that file: ' + esc(err.message) + '</p>';
+    }
   });
-  $('#local').addEventListener('click', () => load(JSON.parse(localStorage.getItem('aiSurvey.localResponses') || '[]')));
+  $('#local').addEventListener('click', () => load(readJSON('aiSurvey.localResponses', '[]')));
   document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
     tab = b.dataset.tab;
     document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
@@ -159,7 +176,7 @@
           `<label><input type="radio" name="s-${esc(r.id)}" value="${n}" ${storyScores[r.id] === n ? 'checked' : ''} data-id="${esc(r.id)}"> ${l}</label>`).join('')}</div></div>`).join('') +
       (withStory.length ? '' : '<p>No stories yet.</p>');
     v.querySelectorAll('input[type=radio]').forEach((i) => i.addEventListener('change', () => {
-      storyScores[i.dataset.id] = Number(i.value); localStorage.setItem(STORY_KEY, JSON.stringify(storyScores));
+      storyScores[i.dataset.id] = Number(i.value); store.setItem(STORY_KEY, JSON.stringify(storyScores));
     }));
   }
 
@@ -178,7 +195,7 @@
         <td><details><summary>Answers</summary>${r.answers.q27 && r.answers.q27.includes('ai_bought') ? `<label><input type="checkbox" data-spend="${esc(r.id)}" ${spendNamed[r.id] ? 'checked' : ''}> Q28 names real AI-access spend</label>` : ''}<pre>${esc(JSON.stringify(r.answers, null, 1))}</pre></details></td>
       </tr>`).join('') + '</tbody></table>';
     v.querySelectorAll('[data-spend]').forEach((i) => i.addEventListener('change', () => {
-      spendNamed[i.dataset.spend] = i.checked; localStorage.setItem(SPEND_KEY, JSON.stringify(spendNamed)); render();
+      spendNamed[i.dataset.spend] = i.checked; store.setItem(SPEND_KEY, JSON.stringify(spendNamed)); render();
     }));
   }
 
