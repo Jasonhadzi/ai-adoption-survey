@@ -7,7 +7,7 @@ figure{margin:0}iframe{border:0;background:#fff;display:block}</style></head>
 <figure><figcaption>390 px</figcaption><iframe id="b" width="390" height="760"></iframe></figure>
 <script>
 var q = new URLSearchParams(location.search);
-var src = './?src=qa&lang=' + (q.get('lang') === 'el' ? 'el' : 'en');
+var src = q.get('grid') ? './grid-preview.html' : './?src=qa&lang=' + (q.get('lang') === 'el' ? 'el' : 'en');
 document.getElementById('a').src = src; document.getElementById('b').src = src;
 </script>
 </body></html>

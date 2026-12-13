@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Grid preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono&display=swap">
+<link rel="stylesheet" href="styles.css?v=16b"></head>
+<body><main><section class="card"><fieldset class="q q-grid-multi"><legend>Grid test</legend><div id="g"></div></fieldset></section></main>
+<script>
+var rows=['Πωλήσεις και εξυπηρέτηση πελατών','Λογιστήριο και οικονομικά','Αποθήκη, αγορές ή operations'];
+var cols=['Χρησιμοποιεί AI','Δεν του επιτράπηκε','Τίποτα από τα δύο, ή δεν υπάρχει τέτοιο τμήμα','Δεν ξέρω'];
+var g=document.getElementById('g');
+rows.forEach(function(r,i){var row=document.createElement('div');row.className='grow';row.innerHTML='<div class="grow-label">'+r+'</div>';var c=document.createElement('div');c.className='chips';
+cols.forEach(function(l,j){c.insertAdjacentHTML('beforeend','<label class="chip"><input type="checkbox"'+(j===0&&i===0?' checked':'')+'><span>'+l+'</span></label>');});row.appendChild(c);g.appendChild(row);});
+</script></body></html>
