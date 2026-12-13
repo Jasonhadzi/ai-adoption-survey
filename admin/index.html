@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Results</title>
+  <style>
+    body { font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; margin: 0; background: #f6f7fb; color: #161a23; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
+    h1 { font-size: 24px; margin: 0 0 4px; }
+    .muted { color: #5b6474; }
+    .card { background: #fff; border: 1px solid #e2e6ee; border-radius: 12px; padding: 16px; margin-top: 16px; }
+    button, .file { font: inherit; padding: 8px 14px; border-radius: 10px; border: 1px solid #c9d0de; background: #fff; cursor: pointer; }
+    button.primary { background: #234be0; color: #fff; border-color: #234be0; }
+    .tabs button[aria-selected="true"] { background: #eaf0ff; border-color: #234be0; }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eef0f5; vertical-align: top; }
+    th { position: sticky; top: 0; background: #fff; }
+    .pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; background: #eef0f5; }
+    .Interview { background: #d7f5dc; } .Maybe { background: #fff1cc; } .No, .Not { background: #f1f2f5; }
+    .story { white-space: pre-wrap; background: #fafbfd; border: 1px solid #eef0f5; border-radius: 8px; padding: 10px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    details summary { cursor: pointer; color: #234be0; }
+    pre { white-space: pre-wrap; font-size: 12px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Survey results</h1>
+  <p class="muted">Load the responses export from Supabase (Table editor, responses, Export to CSV) or a JSON file. Everything stays in this browser; nothing is uploaded.</p>
+  <div class="card row">
+    <label class="file">Load CSV or JSON <input type="file" id="file" accept=".csv,.json" hidden></label>
+    <button id="local">Load test responses from this browser</button>
+    <button id="export" class="primary" disabled>Download scored CSV</button>
+    <span id="count" class="muted"></span>
+  </div>
+  <div class="card">
+    <div class="tabs row">
+      <button data-tab="stories" aria-selected="true">1. Score stories (blind)</button>
+      <button data-tab="results" aria-selected="false">2. Results</button>
+      <button data-tab="summary" aria-selected="false">3. Summary</button>
+    </div>
+    <div id="view" style="margin-top:16px"></div>
+  </div>
+</div>
+<script src="../docs/questions.js"></script>
+<script src="score.js"></script>
+<script>
+(function () {
+  const STORY_KEY = 'aiSurvey.admin.storyScores';
+  const SPEND_KEY = 'aiSurvey.admin.spendNamed';
+  let rows = [];
+  let tab = 'stories';
+  const storyScores = JSON.parse(localStorage.getItem(STORY_KEY) || '{}');
+  const spendNamed = JSON.parse(localStorage.getItem(SPEND_KEY) || '{}');
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function parseCSV(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const out = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (c === '"') q = false;
+        else cell += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell); cell = ''; if (row.length > 1 || row[0] !== '') out.push(row); row = [];
+      } else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); out.push(row); }
+    const head = out.shift() || [];
+    return out.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i]])));
+  }
+
+  function normalise(list) {
+    return list.map((r) => {
+      let answers = r.answers;
+      if (typeof answers === 'string') { try { answers = JSON.parse(answers); } catch (e) { answers = {}; } }
+      return Object.assign({}, r, { answers: answers || {} });
+    }).filter((r) => r.id);
+  }
+
+  function load(list) {
+    rows = normalise(list).sort((x, y) => String(x.completed_at || x.created_at).localeCompare(String(y.completed_at || y.created_at)));
+    $('#count').textContent = rows.length + ' responses';
+    $('#export').disabled = !rows.length;
+    render();
+  }
+
+  $('#file').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const text = await f.text();
+    load(f.name.endsWith('.json') ? JSON.parse(text) : parseCSV(text));
+  });
+  $('#local').addEventListener('click', () => load(JSON.parse(localStorage.getItem('aiSurvey.localResponses') || '[]')));
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+    tab = b.dataset.tab;
+    document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    render();
+  }));
+
+  const scored = () => rows.map((r) => ({ r, s: SCORING.score(r.answers, { q21Score: storyScores[r.id], spendNamed: spendNamed[r.id] }) }));
+
+  function render() {
+    const v = $('#view');
+    if (!rows.length) { v.innerHTML = '<p class="muted">No responses loaded yet.</p>'; return; }
+    if (tab === 'stories') return renderStories(v);
+    if (tab === 'results') return renderResults(v);
+    renderSummary(v);
+  }
+
+  function renderStories(v) {
+    const withStory = rows.filter((r) => r.answers.q21);
+    v.innerHTML = '<p class="muted">Score each story before looking at the rest of the answers. Specific = names the data or system, who decided, and the outcome. Friction = delayed, limited, refused or worked around.</p>' +
+      withStory.map((r, i) => `
+        <div class="card"><div class="muted">Story ${i + 1}</div><div class="story">${esc(r.answers.q21)}</div>
+        <div class="row" style="margin-top:8px">${[[4, 'Specific, with friction (4)'], [1, 'Specific, no friction (1)'], [0, 'Vague or hasn\'t come up (0)']].map(([n, l]) =>
+          `<label><input type="radio" name="s-${esc(r.id)}" value="${n}" ${storyScores[r.id] === n ? 'checked' : ''} data-id="${esc(r.id)}"> ${l}</label>`).join('')}</div></div>`).join('') +
+      (withStory.length ? '' : '<p>No stories yet.</p>');
+    v.querySelectorAll('input[type=radio]').forEach((i) => i.addEventListener('change', () => {
+      storyScores[i.dataset.id] = Number(i.value); localStorage.setItem(STORY_KEY, JSON.stringify(storyScores));
+    }));
+  }
+
+  function renderResults(v) {
+    const order = { 'Interview now': 0, Maybe: 1, 'Not now': 2, 'No invite': 3 };
+    const list = scored().sort((x, y) => (order[x.s.decision] - order[y.s.decision]) || (y.s.strongest - x.s.strongest) || (y.s.behaviour - x.s.behaviour) || (y.s.problem - x.s.problem) || (y.s.profile - x.s.profile));
+    v.innerHTML = `<table><thead><tr><th>Who</th><th>Decision</th><th>Behaviour</th><th>Problem</th><th>Profile</th><th>Path</th><th>A / B</th><th>Visibility</th><th>Confidence gap</th><th>Call</th><th>Source</th><th></th></tr></thead><tbody>` +
+      list.map(({ r, s }) => `<tr>
+        <td>${esc(r.name || r.answers.name || '(no name)')}<br><span class="muted">${esc(r.contact || r.answers.contact || '')}</span></td>
+        <td><span class="pill ${esc(s.decision.split(' ')[0])}">${esc(s.decision)}</span>${s.strongest ? ' <b>strongest</b>' : ''}<br><span class="muted">${esc(s.why.join(', '))}</span></td>
+        <td>${s.behaviour}</td><td>${s.problem} <span class="muted">/ bar ${s.problemBar}</span></td><td>${s.profile}</td>
+        <td>${esc(s.path)}</td><td>${esc(s.label)}${s.aAI != null ? `<br><span class="muted">A-AI ${s.aAI}, A-gen ${s.aGen}, B ${s.b}</span>` : ''}</td>
+        <td>${s.lowVisibility ? 'Low' : ''}</td><td>${[s.gapAI ? 'AI tools' : '', s.gapPeople ? 'People' : ''].filter(Boolean).join(', ')}</td>
+        <td>${esc(s.wantsCall || '')}</td><td>${esc(r.source || '')}</td>
+        <td><details><summary>Answers</summary>${r.answers.q27 && r.answers.q27.includes('ai_bought') ? `<label><input type="checkbox" data-spend="${esc(r.id)}" ${spendNamed[r.id] ? 'checked' : ''}> Q28 names real AI-access spend</label>` : ''}<pre>${esc(JSON.stringify(r.answers, null, 1))}</pre></details></td>
+      </tr>`).join('') + '</tbody></table>';
+    v.querySelectorAll('[data-spend]').forEach((i) => i.addEventListener('change', () => {
+      spendNamed[i.dataset.spend] = i.checked; localStorage.setItem(SPEND_KEY, JSON.stringify(spendNamed)); render();
+    }));
+  }
+
+  function renderSummary(v) {
+    const list = scored();
+    const n = list.length;
+    const by = (f) => list.reduce((m, x) => { const k = f(x); m[k] = (m[k] || 0) + 1; return m; }, {});
+    const pct = (k, d) => d ? Math.round((k / d) * 100) + '%' : '-';
+    const conn = list.filter((x) => x.s.path === 'connected');
+    const ai = list.filter((x) => x.s.path !== 'noai');
+    const blockers = {};
+    list.forEach(({ r }) => (r.answers.q5 || []).forEach((b) => { blockers[b] = (blockers[b] || 0) + 1; }));
+    const top = by(({ r }) => r.answers.q6 || '(none)');
+    const label = (q, val) => { const o = (SURVEY.Q[q].options || SURVEY.Q.q5.options).find((x) => x.v === val); return o ? o.label : val; };
+    const table = (obj, q) => '<table>' + Object.entries(obj).sort((x, y) => y[1] - x[1]).map(([k, c]) => `<tr><td>${esc(q ? label(q, k) : k)}</td><td>${c}</td><td class="muted">${pct(c, n)}</td></tr>`).join('') + '</table>';
+    v.innerHTML = `
+      <p class="muted">Read software and AI-native companies apart from traditional ones before drawing conclusions.</p>
+      <div class="card"><b>Decisions</b>${table(by((x) => x.s.decision))}</div>
+      <div class="card"><b>Paths</b>${table(by((x) => x.s.path))}</div>
+      <div class="card"><b>A or B (connected path, ${conn.length})</b>${table(conn.reduce((m, x) => { m[x.s.label] = (m[x.s.label] || 0) + 1; return m; }, {}))}</div>
+      <div class="card"><b>Visibility</b><p>Low visibility flag: ${list.filter((x) => x.s.lowVisibility).length} of ${n}. Confidence gap among AI users: AI tools ${ai.filter((x) => x.s.gapAI).length}, people ${ai.filter((x) => x.s.gapPeople).length}, of ${ai.length}.</p></div>
+      <div class="card"><b>What slowed AI (Q5, all ticks)</b>${table(blockers, 'q5')}</div>
+      <div class="card"><b>What mattered most (Q6)</b>${table(top, 'q5')}</div>`;
+  }
+
+  $('#export').addEventListener('click', () => {
+    const cols = ['id', 'completed_at', 'source', 'name', 'contact', 'decision', 'strongest', 'why', 'behaviour', 'problem', 'profile', 'path', 'label', 'aAI', 'aGen', 'b', 'lowVisibility', 'gapAI', 'gapPeople', 'wantsCall', 'answers'];
+    const lines = [cols.join(',')].concat(scored().map(({ r, s }) => {
+      const rec = Object.assign({}, s, { id: r.id, completed_at: r.completed_at, source: r.source, name: r.name || r.answers.name, contact: r.contact || r.answers.contact, why: s.why.join('; '), answers: JSON.stringify(r.answers) });
+      return cols.map((c) => '"' + String(rec[c] == null ? '' : rec[c]).replace(/"/g, '""') + '"').join(',');
+    }));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+    a.download = 'scored-responses.csv';
+    a.click();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

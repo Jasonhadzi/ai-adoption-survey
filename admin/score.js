@@ -1,0 +1,129 @@
+// Scoring key, as written in the questionnaire doc. Works in the browser and in Node.
+(function (root) {
+  const has = (arr, ...vals) => Array.isArray(arr) && vals.some((v) => arr.includes(v));
+  const DOUBT = 'unsure_doubt';
+
+  function pathOf(a) {
+    return a.q8 === 'connected' ? 'connected' : a.q8 === 'paste' ? 'paste' : 'noai';
+  }
+
+  // q21Score: 0, 1 or 4 from the hand rubric; null if not scored yet.
+  // spendNamed: true/false from reading Q28; null means "guess from Q28 length".
+  function score(a, opts) {
+    opts = opts || {};
+    const path = pathOf(a);
+    const q21 = typeof opts.q21Score === 'number' ? opts.q21Score : null;
+    // Only counts once you've read Q28 and ticked it on the results page.
+    const spendNamed = !!opts.spendNamed;
+
+    // ---- Behaviour (max 21)
+    let q19 = 0;
+    for (const v of a.q19 || []) {
+      if (['stopped', 'refused', 'keptaway', 'deal'].includes(v)) q19 += 3;
+      else if (['delayed', 'lessdata', 'review'].includes(v)) q19 += 2;
+    }
+    q19 = Math.min(q19, 9);
+    let q20 = 0;
+    if (has(a.q20, 'leak', 'changed')) q20 = 4;
+    else if (has(a.q20, 'close')) q20 = 3;
+    let q27b = 0;
+    if (has(a.q27, 'ai_bought') && spendNamed) q27b = 4;
+    else if (has(a.q27, 'ai_bought', 'ai_looked')) q27b = 2;
+    const behaviour = q19 + q20 + q27b + (q21 || 0);
+
+    // ---- Problem
+    let problem = 0;
+    problem += { '6+': 3, '3-5': 2, none: 2, '1-2': 1 }[a.q12] || 0;
+    if (has(a.q13, 'perapp', 'custom')) problem += 2;
+    const q22Limits = a.q22 === 'most' || a.q22 === 'some';
+    if (a.q14 === 'allornone') problem += q22Limits ? 3 : 1;
+    if (a.q15 === 'yes') problem += 2;
+    problem += { never: 3, '1y+': 2, '3-12m': 1 }[a.q16] || 0;
+    problem += { '7+': 3, '4-6': 2, '2-3': 1 }[a.q23] || 0;
+    problem += { mostly: 3, some: 2, slow: 2 }[a.q24] || 0;
+    problem += { couldnt: 3, week: 2 }[a.q25] || 0;
+    problem += { no: 2, outdated: 1 }[a.q26] || 0;
+    if (has(a.q27, 'spreadsheets')) problem += 2;
+    if (has(a.q27, 'putoff')) problem += 1;
+    if (has(a.q27, 'people_tool', 'settings')) problem += 1;
+    const problemBar = path === 'connected' ? 9 : 5;
+
+    // ---- Profile (max 10)
+    let profile = 0;
+    if (['ceo', 'cto', 'it'].includes(a.q1)) profile += 2;
+    profile += { '50-200': 3, '201-500': 3, '11-49': 2, '501-2000': 2 }[a.q2] || 0;
+    const teams = Object.values(a.q4 || {}).filter((r) => has(r, 'uses', 'held')).length;
+    profile += Math.min(teams, 2);
+    if (['3-5', '6-10', '10+'].includes(a.q10) || a.q11 === 'yes') profile += 1;
+    const decidesMatch = a.q1 && a.q1 !== 'other' && (a.q29 === a.q1 || a.q30 === a.q1);
+    if (decidesMatch) profile += 2;
+
+    // ---- Visibility flag
+    let vis = 0;
+    if (a.q14 === DOUBT) vis++;
+    if (a.q22 === DOUBT) vis++;
+    if (a.q26 === DOUBT) vis++;
+    if (a.q16 === 'never') vis++;
+    if (a.q25 === 'couldnt') vis++;
+    if (a.q26 === 'no' && path === 'connected') vis++;
+    const lowVisibility = vis >= 2;
+
+    // ---- Confidence gap (AI users only)
+    const confident = (row) => a.q7 && (a.q7[row] === 'complete' || a.q7[row] === 'mostly');
+    let gapAI = false, gapPeople = false;
+    if (path !== 'noai') {
+      gapAI = confident('ai') && (a.q14 === DOUBT || a.q26 === DOUBT || a.q16 === 'never' || a.q26 === 'no');
+      gapPeople = confident('people') && (a.q22 === DOUBT || a.q24 === 'some' || a.q24 === 'mostly' || a.q25 === 'couldnt');
+    }
+
+    // ---- A or B (connected only)
+    let label = 'not readable', aAI = null, aGen = null, b = null;
+    if (path === 'connected') {
+      aAI = (has(a.q13, 'perapp') ? 1 : 0) + (a.q15 === 'yes' ? 1 : 0) + (a.q16 === '1y+' || a.q16 === 'never' ? 1 : 0);
+      aGen = (a.q23 === '4-6' || a.q23 === '7+' ? 1 : 0) + (a.q24 === 'some' || a.q24 === 'mostly' ? 1 : 0)
+        + (has(a.q27, 'spreadsheets') ? 1 : 0) + (has(a.q27, 'putoff') ? 1 : 0);
+      b = (a.q12 === 'none' ? 1 : 0) + (a.q14 === 'allornone' && q22Limits ? 1 : 0)
+        + (has(a.q19, 'refused') ? 1 : 0) + (has(a.q19, 'stopped', 'keptaway', 'lessdata') ? 1 : 0);
+      if (aAI >= 2 && b >= 2) label = 'Both';
+      else if (aAI >= 2 && b <= 1) label = 'A-led';
+      else if (b >= 2 && aAI <= 1) label = 'B-led';
+      else label = 'Neither';
+    }
+
+    // ---- Decision
+    const incident = has(a.q20, 'leak', 'changed');
+    const proof = q21 === 4 || incident || (has(a.q27, 'ai_bought') && spendNamed);
+    const meetsRule3 = behaviour >= 7 && proof;
+    const sizeOut = a.q2 === '1-10' || a.q2 === '2000+';
+    const aiContact = path !== 'noai' || a.q18 === 'yes'
+      || Object.values(a.q4 || {}).some((r) => has(r, 'held'))
+      || has(a.q5, 'worry_staff', 'worry_ai', 'legal');
+    let decision, why = [];
+    if (a.q31 === 'no') { decision = 'No invite'; why.push('said no thanks'); }
+    else if (meetsRule3 && !sizeOut) {
+      decision = 'Interview now';
+      if (a.q2 === '11-49') why.push('11-49 group');
+    } else {
+      const moved = (meetsRule3 && sizeOut) || (behaviour >= 7 && !proof);
+      if (meetsRule3 && sizeOut) why.push('size outside 11-2,000');
+      if (behaviour >= 7 && !proof) why.push('no proof point yet');
+      const maybe = moved || behaviour >= 3 || problem >= problemBar || lowVisibility;
+      decision = maybe && aiContact ? 'Maybe' : 'Not now';
+    }
+    const serious = has(a.q19, 'stopped', 'refused', 'keptaway', 'deal') || incident;
+    const strongCount = (serious ? 1 : 0) + (q21 === 4 ? 1 : 0) + (has(a.q27, 'ai_bought') && spendNamed ? 1 : 0);
+    const strongest = decision === 'Interview now' && strongCount >= 2;
+    if (q21 === null && (path !== 'noai' || a.q18 === 'yes')) why.push('story not scored yet');
+    if (has(a.q27, 'ai_bought') && opts.spendNamed == null) why.push('Q28 not judged yet');
+
+    return {
+      path, behaviour, problem, problemBar, profile, lowVisibility, visibilityCount: vis,
+      gapAI, gapPeople, aAI, aGen, b, label, proof, decision, strongest, why,
+      wantsCall: a.q31 || null,
+    };
+  }
+
+  const api = { score, pathOf };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.SCORING = api;
+})(typeof window !== 'undefined' ? window : globalThis);

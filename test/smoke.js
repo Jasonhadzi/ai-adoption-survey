@@ -1,0 +1,31 @@
+const { open } = require('./harness');
+(async () => {
+  const t = open({ config: { supabaseUrl: 'https://x.supabase.co', supabaseAnonKey: 'anon', table: 'responses' } });
+  console.log('welcome:', t.heading()); t.start();
+  console.log(t.heading(), t.visibleQuestions(), t.progress());
+  t.next(); console.log('errors on empty:', t.errors());
+  t.pick('q1','cto'); t.pick('q2','50-200'); t.select('q3','software'); t.next();
+  console.log(t.heading(), t.progress());
+  for (const r of ['sales','finance','ops','hr','eng']) t.grid('q4', r, r==='eng'?'uses':'neither');
+  t.grid('q4','sales','uses','held'); // sales: neither cleared? sales had neither -> now uses+held
+  t.next(); console.log(t.heading(), t.visibleQuestions());
+  t.pick('q5','cost'); console.log('q6 shown after 1 blocker:', t.visibleQuestions());
+  t.pick('q5','worry_ai'); console.log('after 2:', t.visibleQuestions(), [...t.d.querySelectorAll('#block-q6 input')].map(i=>i.value));
+  t.pick('q6','worry_ai'); t.next();
+  console.log(t.heading()); t.grid('q7','people','mostly'); t.grid('q7','ai','complete'); t.pick('q8','connected'); t.next();
+  console.log(t.heading(), t.progress());
+  t.pick('q9','crm','email'); t.pick('q10','3-5'); t.pick('q11','yes'); t.next();
+  console.log(t.heading(), t.visibleQuestions()); t.pick('q12','none'); console.log('after none:', t.visibleQuestions());
+  t.pick('q14','unsure_doubt'); t.next();
+  t.pick('q15','yes'); t.pick('q16','never'); t.next();
+  console.log(t.heading()); t.pick('q19','refused','keptaway'); t.pick('q20','close'); t.next();
+  t.type('q21','Sales wanted the CRM agent on all client records; our CTO said no until we could limit it to their own accounts. We gave it two reps only.'); t.next();
+  console.log(t.heading()); t.pick('q22','some'); t.pick('q23','4-6'); t.pick('q24','some'); t.next();
+  console.log(t.heading(), t.visibleQuestions()); t.pick('q25','couldnt'); t.pick('q26','no'); t.pick('q27','spreadsheets','ai_bought'); console.log('q28 shown:', t.visibleQuestions());
+  t.type('q28','Built an internal proxy, about 20k a year'); t.next();
+  console.log(t.heading(), t.progress()); t.select('q29','cto'); t.select('q30','finance'); t.pick('q31','yes'); t.next(); console.log('errors name required:', t.errors());
+  t.type('name','Alex'); t.type('contact','alex@example.com'); t.next(); await t.settle();
+  console.log('done:', t.heading(), 'sent:', t.sent.length);
+  const p = t.sent[0].body; console.log(JSON.stringify(p, null, 1));
+  const S = require('../admin/score.js'); console.log(S.score(p.answers, { q21Score: 4 }));
+})().catch(e => { console.error(e); process.exit(1); });
