@@ -176,7 +176,9 @@
   function secondsLeft(screens, fromIdx) {
     const assumed = Object.assign({}, a());
     if (!assumed.q8) assumed.q8 = 'connected';
-    return (lang === 'el' ? 1.4 : 1.15) * screens.slice(fromIdx).reduce((n, sc, i) => n + sc.questions
+    // Part 2 is mostly quick taps, and a real run took about 5 minutes, so it is paced faster.
+    const pace = state.part === 2 ? 0.7 : 1;
+    return pace * (lang === 'el' ? 1.4 : 1.15) * screens.slice(fromIdx).reduce((n, sc, i) => n + sc.questions
       .filter((q) => !S.SHOW[q] || S.SHOW[q](assumed) || (i > 0 && S.LIKELY_FOLLOWUPS.includes(q)))
       .reduce((m, q) => m + S.secondsFor(q), 0), 0);
   }
@@ -225,8 +227,6 @@
         el('p', { text: T().honest }),
         el('ul', { class: 'facts' },
           el('li', { text: T().fact1 }),
-          el('li', { text: T().fact2 }),
-          el('li', { text: T().fact3 }),
         ),
         already && !resumed ? el('p', { class: 'note', text: T().already }) : null,
         el('div', { class: 'actions' },

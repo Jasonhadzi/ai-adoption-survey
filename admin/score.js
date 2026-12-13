@@ -101,11 +101,14 @@
       || has(a.q19, 'delayed', 'stopped', 'refused', 'keptaway', 'lessdata', 'review', 'deal')
       || Object.values(a.q4 || {}).some((r) => has(r, 'held'))
       || has(a.q5, 'worry_staff', 'worry_ai', 'legal');
+    const sawStory = !!a.q21 || path !== 'noai' || a.q18 === 'yes';
     let decision, why = [];
     if (a.q31 === 'no') { decision = 'No invite'; why.push('said no thanks'); }
     // Hypothesis A route: lots of access pain plus a strong story, even without AI events.
-    // The story counts when it was asked; people who never saw Q21 go on the points alone.
-    else if ((meetsRule3 || (problem >= problemBar + 3 && (q21 === 4 || !a.q21))) && !sizeOut) {
+    // The story question (Q21) was removed in v16. Older rows that answered it still need a
+    // strong story. People with no AI contact never saw it and go on the points alone.
+    // Anyone else now needs rule 3's proof (an incident or named AI spend).
+    else if ((meetsRule3 || (problem >= problemBar + 3 && (q21 === 4 || !sawStory))) && !sizeOut) {
       decision = 'Interview now';
       if (!meetsRule3) why.push('strong access pain and story');
       if (a.q2 === '11-49' || a.q2 === '1-10') why.push(a.q2 + ' people');

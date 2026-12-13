@@ -132,8 +132,8 @@ async function throughPart1(t, ans) {
 (async () => {
   // ===== 1. Paths through both parts =====
   const EXPECT = {
-    connected: PART1_ALL.concat([T2.teams, T2.blockers, T2.connected, T2.story, T2.signin, T2.systems, T2.tracking]),
-    paste: PART1_ALL.concat([T2.teams, T2.blockers, T2.paste, T2.story, T2.signin, T2.systems, T2.tracking]),
+    connected: PART1_ALL.concat([T2.teams, T2.blockers, T2.connected, T2.signin, T2.systems, T2.tracking]),
+    paste: PART1_ALL.concat([T2.teams, T2.blockers, T2.paste, T2.signin, T2.systems, T2.tracking]),
     light: PART1_ALL,
     noaiYes: PART1_ALL,
     noaiNo: PART1_NOAI,
@@ -148,8 +148,8 @@ async function throughPart1(t, ans) {
   P1Q.light = P1Q.connected;
   P1Q.unsure = P1Q.noaiNo.concat(['name', 'contact']);
   const P2Q = {
-    connected: ['q4', 'q5', 'q6', 'q9', 'idp8', 'q21', 'q23', 'idp1', 'idp2', 'idp2o', 'idp3', 'idp4', 'idp5', 'idp6', 'idp7', 'q27', 'q28', 'q30'],
-    paste: ['q4', 'q5', 'q17', 'q21', 'q23', 'idp1', 'idp2', 'idp4', 'idp5', 'idp6', 'q27', 'q30'],
+    connected: ['q4', 'q5', 'q6', 'q9', 'idp8', 'q23', 'idp1', 'idp2', 'idp2o', 'idp3', 'idp4', 'idp5', 'idp6', 'idp7', 'q27', 'q28', 'q30'],
+    paste: ['q4', 'q5', 'q17', 'q23', 'idp1', 'idp2', 'idp4', 'idp5', 'idp6', 'q27', 'q30'],
   };
   const FIT = { connected: true, paste: true, light: false, noaiYes: false, noaiNo: false, unsure: false };
   const PATHNAME = { connected: 'connected', paste: 'paste', light: 'connected', noaiYes: 'noai', noaiNo: 'noai', unsure: 'noai' };
@@ -184,7 +184,7 @@ async function throughPart1(t, ans) {
     checkEq(`${k}: source/ref`, [last.source, last.ref], ['cold', 'jane']);
     check(`${k}: duration integer`, Number.isInteger(last.duration_seconds), last.duration_seconds);
     checkEq(`${k}: wants_call`, last.wants_call, P[k].q31);
-    checkEq(`${k}: version`, last.survey_version, 'v15');
+    checkEq(`${k}: version`, last.survey_version, 'v16');
     // stored answers = exactly the questions shown (+ derived q6), with the persona's values
     const shown = r.screens.flatMap((s) => s.qs);
     const want = {};
@@ -261,14 +261,14 @@ async function throughPart1(t, ans) {
     r6.focus(); r6.click();
     check('Q6: focus stays on the radio just picked (keyboard users)', t.d.activeElement && t.d.activeElement.isConnected && t.d.activeElement.value === 'vendor');
     t.pick('q5', 'vendor');
-    check('Q6 answer cleared when its blocker is unticked', !JSON.parse(t.w.localStorage.getItem('aiSurvey.v15.progress')).answers.q6);
+    check('Q6 answer cleared when its blocker is unticked', !JSON.parse(t.w.localStorage.getItem('aiSurvey.v16.progress')).answers.q6);
     t.pick('q5', 'nothing');
     checkEq('Q5 "Nothing" clears the rest', [...t.d.querySelectorAll('#block-q5 input:checked')].map((i) => i.value), ['nothing']);
     check('Q6 hidden after Nothing', !t.visibleQuestions().includes('q6'));
     t.pick('q5', 'unsure');
     checkEq('Q5 Not sure exclusive', [...t.d.querySelectorAll('#block-q5 input:checked')].map((i) => i.value), ['unsure']);
     t.pick('q5', 'cost'); t.next();
-    const st = JSON.parse(t.w.localStorage.getItem('aiSurvey.v15.progress'));
+    const st = JSON.parse(t.w.localStorage.getItem('aiSurvey.v16.progress'));
     checkEq('Q4 grid exclusives', st.answers.q4, { sales: ['uses', 'held'], finance: ['uses'], ops: ['held'], hr: ['dk'], eng: ['uses'] });
     checkEq('connected tools screen', t.visibleQuestions(), ['q9', 'idp8']);
     t.pick('q9', 'unsure'); t.pick('q9', 'crm');
@@ -276,7 +276,7 @@ async function throughPart1(t, ans) {
     t.pick('idp8', 'unsure'); t.pick('idp8', 'chatbot');
     checkEq('AI kinds: Not sure is exclusive', [...t.d.querySelectorAll('#block-idp8 input:checked')].map((i) => i.value), ['chatbot']);
     t.next();
-    check('connected tools screen: no hidden requirement', t.errors().length === 0 && t.heading() === T2.story, t.errors());
+    check('connected tools screen: no hidden requirement', t.errors().length === 0 && t.heading() === T2.signin, t.errors());
   }
 
   // ===== 3. Changing your mind =====
@@ -346,8 +346,7 @@ async function throughPart1(t, ans) {
     fillScreen(t, P.paste); t.next(); fillScreen(t, P.paste); t.next();
     check('paste screen', t.heading() === T2.paste, t.heading());
     t.next();
-    check('Q17 optional: can continue empty', t.heading() === T2.story, t.heading());
-    t.type('q21', '   '); t.next(); checkEq('Q21 whitespace does not count', t.errors(), ['q21']);
+    check('Q17 optional: can continue empty', t.heading() === T2.signin, t.heading());
   }
 
   // ===== 5. Storage =====
@@ -359,21 +358,21 @@ async function throughPart1(t, ans) {
     check('failure: stays on form', t.heading() === T1.decisions);
     check('failure: retry button', t.d.getElementById('next').textContent === 'Try sending again' && !t.d.getElementById('next').disabled);
     check('failure: message', /couldn't be sent/.test(t.d.getElementById('error-summary').textContent));
-    check('failure: progress kept', !!t.w.localStorage.getItem('aiSurvey.v15.progress'));
+    check('failure: progress kept', !!t.w.localStorage.getItem('aiSurvey.v16.progress'));
     t.next(); await t.settle();
     check('retry: Part 1 saved, Part 2 opens', t.sent.length === 2 && t.heading() === T2.teams, t.heading());
     check('retry: same id', t.sent[0].body.id === t.sent[1].body.id);
-    check('done flag set once Part 1 is saved', !!t.w.localStorage.getItem('aiSurvey.v15.submitted'));
+    check('done flag set once Part 1 is saved', !!t.w.localStorage.getItem('aiSurvey.v16.submitted'));
     const req = t.sent[1];
     checkEq('request url', req.url, 'https://abc.supabase.co/rest/v1/responses');
     checkEq('request headers', req.init.headers, { 'Content-Type': 'application/json', apikey: 'eyJanon.key', Prefer: 'return=minimal', Authorization: 'Bearer eyJanon.key' });
 
     // Leaving in the middle of Part 2: Part 1 is already saved; coming back resumes Part 2.
     fillScreen(t, P.connected); t.next();
-    const storage = { 'aiSurvey.v15.progress': t.w.localStorage.getItem('aiSurvey.v15.progress'), 'aiSurvey.v15.submitted': 'x' };
+    const storage = { 'aiSurvey.v16.progress': t.w.localStorage.getItem('aiSurvey.v16.progress'), 'aiSurvey.v16.submitted': 'x' };
     const t3 = open({ config: DB, storage, url: 'https://example.github.io/survey/?src=cold&ref=x&lang=el' });
     t3.start();
-    const st3 = JSON.parse(t3.w.localStorage.getItem('aiSurvey.v15.progress'));
+    const st3 = JSON.parse(t3.w.localStorage.getItem('aiSurvey.v16.progress'));
     checkEq('drop-out: a new link mid Part 2 keeps the first source and language', [st3.source, st3.ref || null, t3.d.documentElement.lang], ['friends', null, 'en']);
     const t2 = open({ config: DB, storage });
     check('drop-out: welcome first, Part 1 saved, Continue only (no second Part 1 row)', !!t2.d.querySelector('.welcome') && t2.d.querySelectorAll('.welcome .actions .btn').length === 1 && /already saved\. About \d+ minutes left/.test(t2.d.querySelector('.welcome .lead').textContent) && t2.progress().hidden, t2.d.querySelector('.welcome') && t2.d.querySelector('.welcome').textContent);
@@ -387,7 +386,7 @@ async function throughPart1(t, ans) {
     if (t2.heading() !== 'Thank you!') { t2.next(); await t2.settle(); }
     const full = t2.sent[t2.sent.length - 1].body;
     checkEq('drop-out: full row tied to the saved Part 1 row', [full.stage, full.session_id], ['full', t.sent[0].body.id]);
-    check('progress cleared after the full send', !t2.w.localStorage.getItem('aiSurvey.v15.progress'));
+    check('progress cleared after the full send', !t2.w.localStorage.getItem('aiSurvey.v16.progress'));
   }
   {
     // Phone back button on the first Part 2 screen stays in Part 2.
@@ -432,7 +431,7 @@ async function throughPart1(t, ans) {
     const t1 = open({ config: DB, url: 'https://x.github.io/s/?src=friends' }); t1.start();
     fillScreen(t1, P.connected); t1.next();
     t1.pick('q8', 'connected');
-    const storage = { 'aiSurvey.v15.progress': t1.w.localStorage.getItem('aiSurvey.v15.progress') };
+    const storage = { 'aiSurvey.v16.progress': t1.w.localStorage.getItem('aiSurvey.v16.progress') };
     const t2 = open({ config: DB, url: 'https://x.github.io/s/', storage });
     check('resume: welcome offers Continue', /Continue/.test(t2.d.querySelector('.welcome .btn.primary').textContent));
     t2.start();
@@ -440,7 +439,7 @@ async function throughPart1(t, ans) {
     check('resume: answer restored', t2.d.querySelector('#block-q8 input[value=connected]').checked);
     await throughPart1(t2, P.connected);
     const p = t2.sent[0].body;
-    check('resume: same id and source kept', p.id === JSON.parse(storage['aiSurvey.v15.progress']).id && p.source === 'friends', [p.source]);
+    check('resume: same id and source kept', p.id === JSON.parse(storage['aiSurvey.v16.progress']).id && p.source === 'friends', [p.source]);
   }
   {
     // supabase.sql vs payload
@@ -544,7 +543,7 @@ async function throughPart1(t, ans) {
     };
     checkEq('admin: Part 1 and Part 2 rows merge into one per person', await loadCSV(lines.join('\r\n') + '\r\n'), `${people + 1} people, 3 answered both parts`);
     const stories = [...w.document.querySelectorAll('.story')].map((n) => n.textContent);
-    check('admin: Q21 with quotes, commas and newline intact', stories.includes(P.connected.q21.trim()), stories);
+    check('admin: no story question asked, so no stories to score', stories.length === 0 && /No stories yet/.test(w.document.getElementById('view').textContent), stories);
     w.document.querySelector('[data-tab=results]').click();
     checkEq('admin: one results row per person', w.document.querySelectorAll('tbody tr').length, people + 1);
     const tableText = w.document.querySelector('table').textContent;
@@ -585,8 +584,8 @@ async function throughPart1(t, ans) {
     check('Part 1 time estimate on the first screen is about 5 minutes', /About [45] min/.test(first), first);
     const p2c = runs.connected.screens[5].note.match(/about (\d+) more minutes/)[1];
     const p2p = runs.paste.screens[5].note.match(/about (\d+) more minutes/)[1];
-    check('Part 2 framing: about 7 to 8 minutes on the connected path', p2c >= 7 && p2c <= 8, p2c);
-    check('Part 2 framing: about 6 to 7 minutes on the paste path', p2p >= 6 && p2p <= 7, p2p);
+    check('Part 2 framing: about 5 minutes on the connected path', Number(p2c) === 5, p2c);
+    check('Part 2 framing: about 4 to 5 minutes on the paste path', p2p >= 4 && p2p <= 5, p2p);
     checkEq('Part 2 bar agrees with the framing line', runs.connected.screens[5].progress.time, `About ${p2c} min left`);
     const t2 = open({ config: DB });
     check('main region is not aria-live (screen readers re-read whole screens)', !t2.d.getElementById('app').hasAttribute('aria-live'));
@@ -671,7 +670,7 @@ async function throughPart1(t, ans) {
     t.click('#lang-top');
     check('switch back: English again', t.heading() === T1.about);
     t.click('#lang-top');
-    const saved = JSON.parse(t.w.localStorage.getItem('aiSurvey.v15.progress'));
+    const saved = JSON.parse(t.w.localStorage.getItem('aiSurvey.v16.progress'));
     checkEq('switch: language remembered on this device', saved.lang, 'el');
   }
 

@@ -478,7 +478,6 @@
     { id: 'blockers', part: 2, title: 'What slowed AI down, if anything', questions: ['q5', 'q6'] },
     { id: 'connected', part: 2, title: 'Your connected AI tools', questions: ['q9', 'idp8'], show: (a) => path(a) === 'connected' },
     { id: 'paste', part: 2, title: 'Copying and pasting into AI', questions: ['q17'], show: (a) => path(a) === 'paste' },
-    { id: 'story', part: 2, title: 'One recent example', questions: ['q21'], show: seesPart5 },
     { id: 'signin', part: 2, title: 'Logins and access systems', questions: ['q23', 'idp1', 'idp2', 'idp2o', 'idp3', 'idp4'] },
     { id: 'systems', part: 2, title: 'Your systems', questions: ['idp5', 'idp6', 'idp7'] },
     { id: 'tracking', part: 2, title: 'Keeping track of access', questions: ['q27', 'q28', 'q30'] },
@@ -551,7 +550,7 @@
     return !Q[id].optional;
   };
 
-  const api = { Q, SCREENS, SHOW, REAL_BLOCKERS, path, realBlockers, usesAI, seesPart5, wantsCall, derive, isRequired, usesSSO, fit, fitPoints, aiContact, secondsFor, LIKELY_FOLLOWUPS, VERSION: 'v15' };
+  const api = { Q, SCREENS, SHOW, REAL_BLOCKERS, path, realBlockers, usesAI, seesPart5, wantsCall, derive, isRequired, usesSSO, fit, fitPoints, aiContact, secondsFor, LIKELY_FOLLOWUPS, VERSION: 'v16' };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SURVEY = api;
 })(typeof window !== 'undefined' ? window : globalThis);
