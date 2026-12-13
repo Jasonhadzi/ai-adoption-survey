@@ -447,7 +447,7 @@ async function throughPart1(t, ans) {
     const cols = [...sql.matchAll(/^\s{2}([a-z_]+)\s+(uuid|timestamptz|text|jsonb|integer|boolean)/gm)].map((m) => m[1]);
     checkEq('sql columns = payload columns + created_at', cols.filter((c) => c !== 'created_at').sort(), COLS);
     check('sql: adds the new columns to an existing table', ['session_id', 'stage', 'fit'].every((c) => new RegExp(`add column if not exists ${c} `).test(sql)));
-    check('sql: accepts v15', /'v15'/.test(sql));
+    check('sql: accepts the current version', new RegExp("'" + SURVEY.VERSION + "'").test(sql), SURVEY.VERSION);
     check('sql: RLS on', /enable row level security/.test(sql));
     check('sql: anon insert only', /revoke all on public\.responses from anon/.test(sql) && /grant insert on public\.responses to anon/.test(sql) && !/for select/.test(sql));
     const p = runs.connected.payload;

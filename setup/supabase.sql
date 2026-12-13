@@ -46,7 +46,7 @@ alter table public.responses enable row level security;
 drop policy if exists "public can submit" on public.responses;
 create policy "public can submit" on public.responses
   for insert to anon
-  with check (survey_version in ('v12', 'v13', 'v14', 'v15') and path in ('connected', 'paste', 'noai'));
+  with check (survey_version in ('v12', 'v13', 'v14', 'v15', 'v16') and path in ('connected', 'paste', 'noai'));
 
 revoke all on public.responses from anon, authenticated;
 grant insert on public.responses to anon;
