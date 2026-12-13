@@ -48,5 +48,5 @@ create policy "public can submit" on public.responses
   for insert to anon
   with check (survey_version in ('v12', 'v13', 'v14', 'v15') and path in ('connected', 'paste', 'noai'));
 
-revoke all on public.responses from anon;
+revoke all on public.responses from anon, authenticated;
 grant insert on public.responses to anon;

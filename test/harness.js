@@ -25,7 +25,8 @@ function open({ config, url = 'https://example.github.io/survey/?src=friends', s
   }
   // Load the page's own scripts, in the page's own order.
   for (const src of scripts) {
-    if (src === 'config.js' && config) w.eval(`window.SURVEY_CONFIG = ${JSON.stringify(config)};`);
+    // Tests never use the real database: no config means test mode.
+    if (src === 'config.js') w.eval(`window.SURVEY_CONFIG = ${JSON.stringify(config || { supabaseUrl: '', supabaseAnonKey: '', table: 'responses' })};`);
     else w.eval(fs.readFileSync(path.join(ROOT, src), 'utf8'));
   }
   const d = w.document;

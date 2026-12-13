@@ -1,8 +1,8 @@
-// Fill these in after creating the free Supabase project (see README.md).
-// The anon key is meant to be public: the database only lets it ADD responses,
-// never read them.
+// The Supabase project address and its publishable (public) key.
+// This key is meant to be public: the database only lets it ADD responses,
+// never read, change or delete them (see setup/supabase.sql).
 window.SURVEY_CONFIG = {
-  supabaseUrl: '',      // e.g. https://abcd1234.supabase.co
-  supabaseAnonKey: '',  // Project Settings > API > anon public key
+  supabaseUrl: 'https://vyredpwwbukcswgenbvw.supabase.co',
+  supabaseAnonKey: 'sb_publishable_Dk517hy-EzmzeRdmjYGDsg_5yIx7tLL',
   table: 'responses',
 };
