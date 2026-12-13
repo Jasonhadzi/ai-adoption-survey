@@ -105,6 +105,27 @@
     render();
   }));
 
+  // Plain-English label for an answer code, for the sign-in and systems questions.
+  const lab = (q, val) => { const o = (SURVEY.Q[q].options || []).find((x) => x.v === val); return o ? o.label : val; };
+  const SHORT = { one: 'SSO for most tools', some: 'SSO for some tools', separate: 'Separate passwords', unsure: 'Not sure',
+    auto: 'roles sync to apps', manual: 'access set by hand in each app', mix: 'depends on the app', unsure_someone: 'not sure', unsure_doubt: 'not sure' };
+  function signin(a) {
+    const parts = [];
+    if (a.idp1) parts.push(SHORT[a.idp1] || a.idp1);
+    if (a.idp2) parts.push(a.idp2.map((v) => (v === 'other' && a.idp2o ? a.idp2o : lab('idp2', v).replace(/ \(.*$/, '').replace(' accounts', ''))).join(', '));
+    if (a.idp3) parts.push(SHORT[a.idp3] || a.idp3);
+    return parts.join('; ');
+  }
+  function systems(a) {
+    const parts = [];
+    if (a.idp5) parts.push(a.idp5.map((v) => lab('idp5', v)).join(', '));
+    if (a.idp6) parts.push(lab('idp6', a.idp6));
+    if (a.idp8) parts.push('AI kinds: ' + a.idp8.map((v) => ({ builtin: 'built into software', chatbot: 'chatbot account', built: 'home-built agents', unsure: 'not sure' }[v] || v)).join(', '));
+    if (a.idp7) parts.push('AI uses: ' + a.idp7.map((v) => lab('idp7', v)).join(', '));
+    if (a.idp4) parts.push('Run by: ' + lab('idp4', a.idp4));
+    return parts.join('; ');
+  }
+
   const scored = () => rows.map((r) => ({ r, s: SCORING.score(r.answers, { q21Score: storyScores[r.id], spendNamed: spendNamed[r.id] }) }));
 
   function render() {
@@ -131,14 +152,15 @@
   function renderResults(v) {
     const order = { 'Interview now': 0, Maybe: 1, 'Not now': 2, 'No invite': 3 };
     const list = scored().sort((x, y) => (order[x.s.decision] - order[y.s.decision]) || (y.s.strongest - x.s.strongest) || (y.s.behaviour - x.s.behaviour) || (y.s.problem - x.s.problem) || (y.s.profile - x.s.profile));
-    v.innerHTML = `<table><thead><tr><th>Who</th><th>Decision</th><th>Behaviour</th><th>Problem</th><th>Profile</th><th>Path</th><th>A / B</th><th>Visibility</th><th>Confidence gap</th><th>Call</th><th>Source</th><th></th></tr></thead><tbody>` +
+    v.innerHTML = `<table><thead><tr><th>Who</th><th>Decision</th><th>Behaviour</th><th>Problem</th><th>Profile</th><th>Path</th><th>A / B</th><th>Visibility</th><th>Confidence gap</th><th>Sign-in</th><th>Systems</th><th>Call</th><th>Source</th><th>Lang</th><th></th></tr></thead><tbody>` +
       list.map(({ r, s }) => `<tr>
         <td>${esc(r.name || r.answers.name || '(no name)')}<br><span class="muted">${esc(r.contact || r.answers.contact || '')}</span></td>
         <td><span class="pill ${esc(s.decision.split(' ')[0])}">${esc(s.decision)}</span>${s.strongest ? ' <b>strongest</b>' : ''}<br><span class="muted">${esc(s.why.join(', '))}</span></td>
         <td>${s.behaviour}</td><td>${s.problem} <span class="muted">/ bar ${s.problemBar}</span></td><td>${s.profile}</td>
         <td>${esc(s.path)}</td><td>${esc(s.label)}${s.aAI != null ? `<br><span class="muted">A-AI ${s.aAI}, A-gen ${s.aGen}, B ${s.b}</span>` : ''}</td>
         <td>${s.lowVisibility ? 'Low' : ''}</td><td>${[s.gapAI ? 'AI tools' : '', s.gapPeople ? 'People' : ''].filter(Boolean).join(', ')}</td>
-        <td>${esc(s.wantsCall || '')}</td><td>${esc(r.source || '')}</td>
+        <td>${esc(signin(r.answers))}</td><td>${esc(systems(r.answers))}</td>
+        <td>${esc(s.wantsCall || '')}</td><td>${esc(r.source || '')}</td><td>${esc(r.lang || 'en')}</td>
         <td><details><summary>Answers</summary>${r.answers.q27 && r.answers.q27.includes('ai_bought') ? `<label><input type="checkbox" data-spend="${esc(r.id)}" ${spendNamed[r.id] ? 'checked' : ''}> Q28 names real AI-access spend</label>` : ''}<pre>${esc(JSON.stringify(r.answers, null, 1))}</pre></details></td>
       </tr>`).join('') + '</tbody></table>';
     v.querySelectorAll('[data-spend]').forEach((i) => i.addEventListener('change', () => {
@@ -165,13 +187,21 @@
       <div class="card"><b>A or B (connected path, ${conn.length})</b>${table(conn.reduce((m, x) => { m[x.s.label] = (m[x.s.label] || 0) + 1; return m; }, {}))}</div>
       <div class="card"><b>Visibility</b><p>Low visibility flag: ${list.filter((x) => x.s.lowVisibility).length} of ${n}. Confidence gap among AI users: AI tools ${ai.filter((x) => x.s.gapAI).length}, people ${ai.filter((x) => x.s.gapPeople).length}, of ${ai.length}.</p></div>
       <div class="card"><b>What slowed AI (Q5, all ticks)</b>${table(blockers, 'q5')}</div>
-      <div class="card"><b>What mattered most (Q6)</b>${table(top, 'q5')}</div>`;
+      <div class="card"><b>What mattered most (Q6)</b>${table(top, 'q5')}</div>
+      <div class="card"><b>How staff sign in</b>${table(by(({ r }) => r.answers.idp1 || '(not asked)'), 'idp1')}</div>
+      <div class="card"><b>Systems used for staff accounts</b>${table(list.reduce((m, { r }) => { (r.answers.idp2 || []).forEach((v) => { const k = v === 'other' && r.answers.idp2o ? r.answers.idp2o : v; m[k] = (m[k] || 0) + 1; }); return m; }, {}), 'idp2')}</div>
+      <div class="card"><b>How access inside each tool is set</b>${table(by(({ r }) => r.answers.idp3 || '(not asked)'), 'idp3')}</div>
+      <div class="card"><b>Kinds of connected AI tools (connected path)</b>${table(list.reduce((m, { r }) => { (r.answers.idp8 || []).forEach((v) => { m[v] = (m[v] || 0) + 1; }); return m; }, {}), 'idp8')}</div>
+      <div class="card"><b>Where important data lives</b>${table(list.reduce((m, { r }) => { (r.answers.idp5 || []).forEach((v) => { m[v] = (m[v] || 0) + 1; }); return m; }, {}), 'idp5')}</div>
+      <div class="card"><b>Where systems run</b>${table(by(({ r }) => r.answers.idp6 || '(not asked)'), 'idp6')}</div>
+      <div class="card"><b>Accounts AI tools use (connected path)</b>${table(list.reduce((m, { r }) => { (r.answers.idp7 || []).forEach((v) => { m[v] = (m[v] || 0) + 1; }); return m; }, {}), 'idp7')}</div>
+      <div class="card"><b>Language</b>${table(by(({ r }) => r.lang || 'en'))}</div>`;
   }
 
   $('#export').addEventListener('click', () => {
-    const cols = ['id', 'completed_at', 'source', 'name', 'contact', 'decision', 'strongest', 'why', 'behaviour', 'problem', 'profile', 'path', 'label', 'aAI', 'aGen', 'b', 'lowVisibility', 'gapAI', 'gapPeople', 'wantsCall', 'answers'];
+    const cols = ['id', 'completed_at', 'source', 'lang', 'name', 'contact', 'decision', 'strongest', 'why', 'behaviour', 'problem', 'profile', 'path', 'label', 'aAI', 'aGen', 'b', 'lowVisibility', 'gapAI', 'gapPeople', 'wantsCall', 'signin', 'systems', 'answers'];
     const lines = [cols.join(',')].concat(scored().map(({ r, s }) => {
-      const rec = Object.assign({}, s, { id: r.id, completed_at: r.completed_at, source: r.source, name: r.name || r.answers.name, contact: r.contact || r.answers.contact, why: s.why.join('; '), answers: JSON.stringify(r.answers) });
+      const rec = Object.assign({}, s, { id: r.id, completed_at: r.completed_at, source: r.source, lang: r.lang || 'en', signin: signin(r.answers), systems: systems(r.answers), name: r.name || r.answers.name, contact: r.contact || r.answers.contact, why: s.why.join('; '), answers: JSON.stringify(r.answers) });
       return cols.map((c) => '"' + String(rec[c] == null ? '' : rec[c]).replace(/"/g, '""') + '"').join(',');
     }));
     const a = document.createElement('a');

@@ -1,4 +1,4 @@
--- Run once in Supabase: SQL Editor > New query > paste > Run.
+-- Run in Supabase: SQL Editor > New query > paste > Run. Safe to run again after an update.
 -- Creates the responses table and lets the public site ADD rows only.
 -- Nobody using the public key can read, change or delete responses.
 
@@ -12,6 +12,7 @@ create table if not exists public.responses (
   name             text,
   contact          text,
   wants_call       text,
+  lang             text,
   answers          jsonb not null,
   duration_seconds integer,
   user_agent       text,
@@ -25,13 +26,18 @@ create table if not exists public.responses (
   )
 );
 
+-- Safe to run again on a table made by an earlier version: adds what's new.
+alter table public.responses add column if not exists lang text;
+alter table public.responses drop constraint if exists short_lang;
+alter table public.responses add constraint short_lang check (lang is null or lang in ('en', 'el'));
+
 alter table public.responses enable row level security;
 
 -- The public (anon) key may insert, and nothing else.
 drop policy if exists "public can submit" on public.responses;
 create policy "public can submit" on public.responses
   for insert to anon
-  with check (survey_version = 'v12' and path in ('connected', 'paste', 'noai'));
+  with check (survey_version in ('v12', 'v13') and path in ('connected', 'paste', 'noai'));
 
 revoke all on public.responses from anon;
 grant insert on public.responses to anon;

@@ -5,8 +5,10 @@ const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..', 'docs');
 
-function open({ config, url = 'https://example.github.io/survey/?src=friends', storage } = {}) {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/<script src="[^"]+"><\/script>/g, '');
+function open({ config, url = 'https://example.github.io/survey/?src=friends', storage, languages } = {}) {
+  const raw = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const scripts = [...raw.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+  const html = raw.replace(/<script src="[^"]+"><\/script>/g, '');
   const dom = new JSDOM(html, { url, runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window;
   if (storage) for (const [k, v] of Object.entries(storage)) w.localStorage.setItem(k, v);
@@ -17,9 +19,15 @@ function open({ config, url = 'https://example.github.io/survey/?src=friends', s
     return { ok: status < 300, status };
   };
   w.scrollTo = () => {};
-  w.eval(config ? `window.SURVEY_CONFIG = ${JSON.stringify(config)};` : fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8'));
-  w.eval(fs.readFileSync(path.join(ROOT, 'questions.js'), 'utf8'));
-  w.eval(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'));
+  if (languages) {
+    Object.defineProperty(w.navigator, 'languages', { get: () => languages });
+    Object.defineProperty(w.navigator, 'language', { get: () => languages[0] });
+  }
+  // Load the page's own scripts, in the page's own order.
+  for (const src of scripts) {
+    if (src === 'config.js' && config) w.eval(`window.SURVEY_CONFIG = ${JSON.stringify(config)};`);
+    else w.eval(fs.readFileSync(path.join(ROOT, src), 'utf8'));
+  }
   const d = w.document;
 
   const api = {

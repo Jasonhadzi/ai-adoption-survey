@@ -312,6 +312,110 @@
         NOT_SURE,
       ],
     },
+    idp8: {
+      text: 'Which kinds of AI tools are connected?',
+      help: 'Tick all that apply.',
+      type: 'multi',
+      options: [
+        { v: 'builtin', label: 'AI built into software you already use (for example Copilot in Microsoft 365, Gemini in Google Workspace, AI in your CRM)' },
+        { v: 'chatbot', label: 'A company chatbot account connected to your files or email (for example ChatGPT, Claude or Gemini)' },
+        { v: 'built', label: 'Agents or automations your team or a contractor built (for example with the OpenAI or Anthropic API, n8n, Zapier or Make)' },
+        { v: 'unsure', label: 'Not sure', exclusive: true },
+      ],
+    },
+    idp1: {
+      text: 'How do staff sign in to most of their work tools?',
+      type: 'single',
+      options: [
+        { v: 'one', label: 'One company login that opens most tools (single sign-on)', sub: 'Most tools open with "Sign in with Microsoft" or "Sign in with Google", or through Okta or similar. Just having company email there is not enough.' },
+        { v: 'some', label: 'A company login for some tools, separate passwords for the rest' },
+        { v: 'separate', label: 'A separate username and password for each tool' },
+        NOT_SURE,
+      ],
+    },
+    idp2: {
+      text: 'Which of these does your company use for staff accounts?',
+      help: 'Tick all that apply.',
+      type: 'multi',
+      options: [
+        { v: 'okta', label: 'Okta' },
+        { v: 'entra', label: 'Microsoft Entra ID (Azure AD) or Microsoft 365 accounts' },
+        { v: 'google', label: 'Google Workspace accounts' },
+        { v: 'ad', label: 'Active Directory on your own servers' },
+        { v: 'jumpcloud', label: 'JumpCloud' },
+        { v: 'onelogin', label: 'OneLogin' },
+        { v: 'ping', label: 'Ping Identity' },
+        { v: 'other', label: 'Another one' },
+        { v: 'none', label: 'None of these', exclusive: true },
+        { v: 'unsure', label: 'Not sure', exclusive: true },
+      ],
+    },
+    idp2o: {
+      text: 'Which other one?',
+      type: 'text',
+      optional: true,
+    },
+    idp3: {
+      text: "Once someone has an account in that system, how is their access inside each tool set?",
+      type: 'single',
+      options: [
+        { v: 'auto', label: 'Their group or role in the login system sets it automatically', sub: 'Their accounts in each tool are created, changed and removed for them. This is sometimes called provisioning or SCIM.' },
+        { v: 'manual', label: 'The login system only lets them in; someone sets access inside each tool by hand' },
+        { v: 'mix', label: 'It depends on the tool' },
+        { v: 'unsure_someone', label: 'Not sure, someone here would know' },
+        { v: 'unsure_doubt', label: 'Not sure, I doubt anyone here knows' },
+      ],
+    },
+    idp4: {
+      text: 'Who looks after logins and access day to day?',
+      type: 'single',
+      options: [
+        { v: 'team', label: 'An in-house IT or security team' },
+        { v: 'one', label: 'One person, alongside their main job' },
+        { v: 'outside', label: 'An outside IT provider' },
+        { v: 'owner', label: 'The founder or owner' },
+        { v: 'nobody', label: 'Nobody in particular' },
+        NOT_SURE,
+      ],
+    },
+    idp5: {
+      text: "Where does most of your company's important data live?",
+      help: 'Tick all that apply.',
+      type: 'multi',
+      options: [
+        { v: 'crm', label: 'A CRM', sub: 'For example Salesforce, HubSpot or Pipedrive.' },
+        { v: 'erp', label: 'An ERP or inventory system', sub: 'For example SAP, Microsoft Dynamics, NetSuite or Odoo.' },
+        { v: 'accounting', label: 'Accounting software', sub: 'For example QuickBooks, Xero or Sage.' },
+        { v: 'files', label: 'Shared files (Google Drive, SharePoint, OneDrive and similar)' },
+        { v: 'email', label: 'Email and chat' },
+        { v: 'db', label: 'Our own databases or a data warehouse' },
+        { v: 'sheets', label: 'Spreadsheets' },
+        { v: 'industry', label: 'Software made for our industry', sub: 'For example a hotel booking system or a production system.' },
+        { v: 'unsure', label: 'Not sure', exclusive: true },
+      ],
+    },
+    idp6: {
+      text: 'Where do your main systems run?',
+      type: 'single',
+      options: [
+        { v: 'cloud', label: 'Mostly in the cloud', sub: 'Online software, or your own systems on AWS, Azure or Google Cloud.' },
+        { v: 'mixed', label: 'A mix of cloud and our own servers' },
+        { v: 'onprem', label: 'Mostly on our own servers' },
+        NOT_SURE,
+      ],
+    },
+    idp7: {
+      text: 'When your AI tools connect to company systems, which accounts do they use?',
+      help: 'Tick all that apply.',
+      type: 'multi',
+      options: [
+        { v: 'personal', label: 'The account of the person who connected them' },
+        { v: 'shared', label: 'A shared or admin account' },
+        { v: 'own', label: 'Their own account, set up just for them' },
+        { v: 'keys', label: 'An API key or token', sub: 'A code that lets one system connect to another.' },
+        { v: 'unsure', label: 'Not sure', exclusive: true },
+      ],
+    },
     q25: {
       text: 'In the last 2 years, the last time someone (an auditor, customer, investor or your board) asked who can see which data, how long did it take to answer?',
       type: 'single',
@@ -416,6 +520,7 @@
   const usesAI = (a) => path(a) === 'connected' || path(a) === 'paste';
   const seesPart5 = (a) => usesAI(a) || (path(a) === 'noai' && a.q18 === 'yes');
   const wantsCall = (a) => a.q31 === 'yes' || a.q31 === 'later';
+  const usesSSO = (a) => a.idp1 === 'one' || a.idp1 === 'some';
 
   // Per-question visibility inside a screen.
   const SHOW = {
@@ -423,6 +528,9 @@
     q13: (a) => a.q12 !== 'none',
     q26: (a) => usesAI(a),
     q28: (a) => (a.q27 || []).some((v) => v === 'ai_bought' || v === 'people_tool'),
+    idp2o: (a) => (a.idp2 || []).includes('other'),
+    idp3: (a) => usesSSO(a),
+    idp7: (a) => path(a) === 'connected',
   };
 
   // Answers filled in automatically for questions that were skipped by design.
@@ -439,7 +547,7 @@
     { id: 'teams', title: 'AI at your company', intro: '"AI tool" means any AI product your company uses, such as ChatGPT, Copilot or AI inside your CRM, accounting or booking software. An "agent" is an AI tool that takes actions on its own, like sending emails, updating records or placing orders.', questions: ['q4'] },
     { id: 'blockers', title: 'What slowed AI down, if anything', questions: ['q5', 'q6'] },
     { id: 'today', title: 'Where things stand', questions: ['q7', 'q8'] },
-    { id: 'connected', title: 'Your connected AI tools', questions: ['q9', 'q10', 'q11'], show: (a) => path(a) === 'connected' },
+    { id: 'connected', title: 'Your connected AI tools', questions: ['q9', 'q10', 'idp8', 'q11'], show: (a) => path(a) === 'connected' },
     { id: 'recent', title: 'The most recent AI tool you connected', intro: 'Think of the last AI tool you connected to a system or data.', questions: ['q12', 'q13', 'q14'], show: (a) => path(a) === 'connected' },
     { id: 'overtime', title: 'Your AI tools over time', questions: ['q15', 'q16'], show: (a) => path(a) === 'connected' },
     { id: 'paste', title: 'Copying and pasting into AI', questions: ['q17'], show: (a) => path(a) === 'paste' },
@@ -447,6 +555,8 @@
     { id: 'events', title: 'The last 12 months', questions: ['q19', 'q20'], show: seesPart5 },
     { id: 'story', title: 'One recent example', questions: ['q21'], show: seesPart5 },
     { id: 'people', title: 'Access for people', questions: ['q22', 'q23', 'q24'] },
+    { id: 'signin', title: 'Logins and access systems', questions: ['idp1', 'idp2', 'idp2o', 'idp3', 'idp4'] },
+    { id: 'systems', title: 'Your systems', questions: ['idp5', 'idp6', 'idp7'] },
     { id: 'tracking', title: 'Keeping track of access', questions: ['q25', 'q26', 'q27', 'q28'] },
     { id: 'decisions', title: 'Last few', questions: ['q29', 'q30', 'q31', 'name', 'contact'] },
   ];
@@ -456,7 +566,7 @@
     return !Q[id].optional;
   };
 
-  const api = { Q, SCREENS, SHOW, REAL_BLOCKERS, path, realBlockers, usesAI, seesPart5, wantsCall, derive, isRequired, VERSION: 'v12' };
+  const api = { Q, SCREENS, SHOW, REAL_BLOCKERS, path, realBlockers, usesAI, seesPart5, wantsCall, derive, isRequired, usesSSO, VERSION: 'v13' };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SURVEY = api;
 })(typeof window !== 'undefined' ? window : globalThis);

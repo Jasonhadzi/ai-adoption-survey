@@ -2,6 +2,7 @@
    in the browser, and sends the finished response to the database. */
 (function () {
   const S = window.SURVEY;
+  const I = window.SURVEY_I18N;
   const CFG = window.SURVEY_CONFIG || {};
   const STORE_KEY = 'aiSurvey.' + S.VERSION + '.progress';
   const DONE_KEY = 'aiSurvey.' + S.VERSION + '.submitted';
@@ -14,8 +15,60 @@
   const source = (params.get('src') || params.get('source') || '').slice(0, 40);
   const ref = (params.get('ref') || '').slice(0, 80);
   const demoMode = !(CFG.supabaseUrl && CFG.supabaseAnonKey);
+  const linkLang = I.LANGS.includes(params.get('lang')) ? params.get('lang') : null;
 
   let state = load() || fresh();
+  let lang = pickLang();
+
+  // A ?lang= link wins, then the language picked earlier, then the browser's language.
+  function pickLang() {
+    if (linkLang) return linkLang;
+    if (I.LANGS.includes(state.lang)) return state.lang;
+    const prefs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+    return prefs.some((l) => /^el\b/i.test(l)) ? 'el' : 'en';
+  }
+  const T = () => I.UI[lang];
+
+  // The question as it reads in the current language (codes stay the same).
+  function LQ(id) {
+    const q = S.Q[id];
+    const tr = lang !== 'en' && I.Q[lang] && I.Q[lang][id];
+    if (!tr) return q;
+    const optFor = (o, src) => {
+      const t = src && src[o.v];
+      if (t === undefined) return o;
+      return Object.assign({}, o, typeof t === 'string' ? { label: t, sub: undefined } : t);
+    };
+    const out = Object.assign({}, q, { text: tr.text || q.text, help: q.help ? (tr.help || q.help) : undefined });
+    if (q.options) out.options = q.options.map((o) => optFor(o, tr.options));
+    if (q.rows) out.rows = q.rows.map((o) => optFor(o, tr.rows));
+    if (q.cols) out.cols = q.cols.map((o) => optFor(o, tr.cols));
+    return out;
+  }
+  function LS(sc) {
+    const tr = lang !== 'en' && I.SCREENS[lang] && I.SCREENS[lang][sc.id];
+    return tr ? { title: tr.title || sc.title, intro: sc.intro ? (tr.intro || sc.intro) : undefined } : sc;
+  }
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.title = T().docTitle;
+    const bar = top.querySelector('.progress');
+    if (bar) bar.setAttribute('aria-label', T().progress);
+    const sw = document.getElementById('lang-top');
+    if (sw) { sw.textContent = T().switchTo; sw.setAttribute("aria-label", T().switchLabel); sw.setAttribute("lang", lang === "el" ? "en" : "el"); }
+  }
+  function switchLang() {
+    lang = lang === 'el' ? 'en' : 'el';
+    state.lang = lang;
+    save();
+    applyLang();
+    render();
+    const sw = app.querySelector('.lang-switch') || document.getElementById('lang-top');
+    if (sw && !sw.hidden) sw.focus({ preventScroll: true });
+  }
+  function langButton(cls, id) {
+    return el('button', { class: 'lang-switch ' + (cls || ''), id, type: 'button', lang: lang === 'el' ? 'en' : 'el', 'aria-label': T().switchLabel, onclick: switchLang, text: T().switchTo });
+  }
 
   function fresh() {
     return {
@@ -26,6 +79,7 @@
       screenTimes: {},
       source,
       ref,
+      lang: linkLang || undefined,
     };
   }
   function newId() {
@@ -114,9 +168,9 @@
     const pct = Math.round((idx / screens.length) * 100);
     document.getElementById('progress-fill').style.width = Math.max(pct, 3) + '%';
     top.querySelector('.progress').setAttribute('aria-valuenow', String(pct));
-    document.getElementById('progress-step').textContent = `Step ${idx + 1} of ${screens.length}`;
+    document.getElementById('progress-step').textContent = T().step(idx + 1, screens.length);
     const mins = Math.max(1, Math.round((remainingFor(screens, idx) * SECONDS_PER_QUESTION) / 60));
-    document.getElementById('progress-time').textContent = `About ${mins} min left`;
+    document.getElementById('progress-time').textContent = T().minsLeft(mins);
   }
 
   // ---------- screens ----------
@@ -134,25 +188,27 @@
     const resumed = Object.keys(a()).length > 0;
     app.append(
       el('section', { class: 'card welcome' },
-        el('h1', { text: 'How teams are adopting AI' }),
-        el('p', { class: 'lead', text: "I'm researching how companies are starting to use AI tools at work. Nothing to buy and no pitch." }),
-        el('p', { text: 'Please answer about what has actually happened at your company, not what you\'d like to happen. "This hasn\'t come up" is a useful answer too.' }),
+        el('div', { class: 'lang-row' }, langButton()),
+        el('h1', { text: T().title }),
+        el('p', { class: 'lead', text: T().lead }),
+        el('p', { text: T().honest }),
         el('ul', { class: 'facts' },
-          el('li', { text: 'About 12 minutes, less if your company doesn\'t use AI yet' }),
-          el('li', { text: 'A few questions per screen, and only the ones that apply to you' }),
-          el('li', { text: 'Your answers stay with me and won\'t be shared' }),
+          el('li', { text: T().fact1 }),
+          el('li', { text: T().fact2 }),
+          el('li', { text: T().fact3 }),
         ),
-        already && !resumed ? el('p', { class: 'note', text: 'You\'ve already sent a response from this device. Thank you! You can start a new one if you need to.' }) : null,
+        already && !resumed ? el('p', { class: 'note', text: T().already }) : null,
         el('div', { class: 'actions' },
-          el('button', { class: 'btn primary', type: 'button', onclick: start, text: resumed ? 'Continue where you left off' : 'Start' }),
-          resumed ? el('button', { class: 'btn link', type: 'button', onclick: restart, text: 'Start over' }) : null,
+          el('button', { class: 'btn primary', type: 'button', onclick: start, text: resumed ? T().resume : T().start }),
+          resumed ? el('button', { class: 'btn link', type: 'button', onclick: restart, text: T().restart }) : null,
         ),
-        demoMode ? el('p', { class: 'demo', text: 'Test mode: no database is set up yet, so responses are only kept in this browser.' }) : null,
+        demoMode ? el('p', { class: 'demo', text: T().demoStart }) : null,
       ),
     );
   }
 
   function start() {
+    state.lang = lang;
     if (!state.startedAt) state.startedAt = new Date().toISOString();
     state.screen = Math.max(state.screen, 0);
     save();
@@ -161,6 +217,7 @@
   }
   function restart() {
     state = fresh();
+    state.lang = lang;
     state.startedAt = new Date().toISOString();
     state.screen = 0;
     save();
@@ -176,8 +233,9 @@
   function renderScreen(sc) {
     state.screenTimes[sc.id] = state.screenTimes[sc.id] || Date.now();
     const form = el('form', { class: 'card screen', novalidate: true, onsubmit: (e) => { e.preventDefault(); next(); } });
-    form.append(el('h2', { tabindex: '-1', text: sc.title }));
-    if (sc.intro) form.append(el('p', { class: 'intro', text: sc.intro }));
+    const ls = LS(sc);
+    form.append(el('h2', { tabindex: '-1', text: ls.title }));
+    if (ls.intro) form.append(el('p', { class: 'intro', text: ls.intro }));
     // Honeypot: hidden from people, bots tend to fill it.
     if (sc.id === 'decisions') form.append(el('input', { class: 'hp', type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true', oninput: (e) => { state.hp = e.target.value; } }));
     for (const id of sc.questions) form.append(questionBlock(id));
@@ -186,8 +244,8 @@
     form.append(
       el('div', { class: 'error-summary', id: 'error-summary', role: 'alert', hidden: true }),
       el('div', { class: 'actions nav' },
-        el('button', { class: 'btn ghost', type: 'button', onclick: back, text: 'Back' }),
-        el('button', { class: 'btn primary', type: 'submit', id: 'next', text: last ? 'Send my answers' : 'Continue' }),
+        el('button', { class: 'btn ghost', type: 'button', onclick: back, text: T().back }),
+        el('button', { class: 'btn primary', type: 'submit', id: 'next', text: last ? T().send : T().next }),
       ),
     );
     app.append(form);
@@ -195,7 +253,7 @@
   }
 
   function questionBlock(id) {
-    const q = S.Q[id];
+    const q = LQ(id);
     const block = el('fieldset', { class: 'q q-' + q.type, 'data-q': id, id: 'block-' + id });
     const legendId = 'lg-' + id;
     block.setAttribute('aria-describedby', (q.help ? 'help-' + id + ' ' : '') + 'err-' + id);
@@ -203,21 +261,21 @@
     if (q.help) block.append(el('p', { class: 'help', id: 'help-' + id, text: q.help }));
     block.append(el('div', { class: 'qbody' }));
     fillBody(id, block.querySelector('.qbody'));
-    block.append(el('p', { class: 'qerror', id: 'err-' + id, text: 'Please answer this one.', hidden: true }));
+    block.append(el('p', { class: 'qerror', id: 'err-' + id, text: T().answerThis, hidden: true }));
     return block;
   }
 
   function optionList(id) {
-    const q = S.Q[id];
+    const q = LQ(id);
     if (q.optionsFrom === 'q5') {
-      const src = S.Q.q5.options;
+      const src = LQ('q5').options;
       return S.realBlockers(a()).map((v) => src.find((o) => o.v === v));
     }
     return q.options;
   }
 
   function fillBody(id, body) {
-    const q = S.Q[id];
+    const q = LQ(id);
     const v = a()[id];
     body.replaceChildren();
     const name = 'f-' + id;
@@ -232,7 +290,7 @@
       body.append(list);
     } else if (q.type === 'select') {
       const sel = el('select', { name, 'aria-labelledby': 'lg-' + id },
-        el('option', { value: '', text: 'Choose one', disabled: true, selected: !v }),
+        el('option', { value: '', text: T().chooseOne, disabled: true, selected: !v }),
         ...q.options.map((o) => el('option', { value: o.v, text: o.label, selected: v === o.v })));
       sel.addEventListener('change', () => { a()[id] = sel.value; changed(id); });
       body.append(sel);
@@ -326,11 +384,11 @@
         if (onScreen !== opts.join('|')) fillBody('q6', block.querySelector('.qbody'));
       }
       const tag = block.querySelector('.opt-tag');
-      tag.textContent = S.isRequired(id, a()) ? '' : ' (optional)';
+      tag.textContent = S.isRequired(id, a()) ? '' : T().optional;
     }
     const screens = visibleScreens();
     const btn = document.getElementById('next');
-    if (btn) btn.textContent = state.screen === screens.length - 1 ? 'Send my answers' : 'Continue';
+    if (btn && !btn.disabled) btn.textContent = state.screen === screens.length - 1 ? T().send : T().next;
     setProgress(state.screen);
   }
 
@@ -357,14 +415,14 @@
       err.hidden = !bad;
       if (bad) {
         const q = S.Q[id];
-        err.textContent = q.type.startsWith('grid') ? 'Please pick an answer for each row.' : 'Please answer this one.';
+        err.textContent = q.type.startsWith('grid') ? T().answerRows : T().answerThis;
         missing.push(block);
       }
     }
     const sum = document.getElementById('error-summary');
     if (missing.length) {
       sum.hidden = false;
-      sum.textContent = missing.length === 1 ? 'One question still needs an answer.' : `${missing.length} questions still need an answer.`;
+      sum.textContent = T().missing(missing.length);
       if (missing[0].scrollIntoView) missing[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
       const f = missing[0].querySelector('input,select,textarea');
       if (f) f.focus({ preventScroll: true });
@@ -406,6 +464,7 @@
       name: answers.name || null,
       contact: answers.contact || null,
       wants_call: answers.q31 || null,
+      lang,
       answers,
       duration_seconds: state.startedAt ? Math.round((now - new Date(state.startedAt)) / 1000) : null,
       user_agent: navigator.userAgent.slice(0, 300),
@@ -416,7 +475,7 @@
   async function submit() {
     const btn = document.getElementById('next');
     btn.disabled = true;
-    btn.textContent = 'Sending...';
+    btn.textContent = T().sending;
     const payload = buildPayload();
     if (state.hp) { finish(payload); return; } // quietly drop bot submissions
     try {
@@ -442,10 +501,10 @@
       finish(payload);
     } catch (err) {
       btn.disabled = false;
-      btn.textContent = 'Try sending again';
+      btn.textContent = T().retry;
       const sum = document.getElementById('error-summary');
       sum.hidden = false;
-      sum.textContent = "Your answers couldn't be sent just now. They're saved on this device, so please check your connection and try again.";
+      sum.textContent = T().sendFailed;
     }
   }
 
@@ -456,15 +515,16 @@
     } catch (e) { /* ignore */ }
     window.__lastSubmission = payload;
     state = fresh();
+    state.lang = lang;
     top.hidden = true;
     const call = payload.answers.q31;
     app.replaceChildren(
       el('section', { class: 'card done' },
         el('div', { class: 'tick', 'aria-hidden': 'true' }),
-        el('h1', { tabindex: '-1', text: 'Thank you!' }),
-        el('p', { class: 'lead', text: 'Your answers were sent.' }),
-        el('p', { text: call === 'yes' ? "Thanks for being open to a call. If it looks like a good fit, I'll be in touch soon to find a time." : call === 'later' ? "Thanks. I may check in with you in a few weeks." : 'This really helps. You can close this page now.' }),
-        demoMode ? el('p', { class: 'demo', text: 'Test mode: this response was kept in this browser only.' }) : null,
+        el('h1', { tabindex: '-1', text: T().thanks }),
+        el('p', { class: 'lead', text: T().sent }),
+        el('p', { text: call === 'yes' ? T().thanksYes : call === 'later' ? T().thanksLater : T().thanksNo }),
+        demoMode ? el('p', { class: 'demo', text: T().demoDone }) : null,
       ),
     );
     window.scrollTo(0, 0);
@@ -480,5 +540,9 @@
     const target = e.state && typeof e.state.s === 'number' ? e.state.s : -1;
     if (target < state.screen) { state.screen = Math.max(target, -1); save(); go(); }
   });
+  const topSwitch = langButton('top-switch', 'lang-top');
+  const meta = top.querySelector('.progress-meta');
+  if (meta) meta.append(topSwitch);
+  applyLang();
   render();
 })();

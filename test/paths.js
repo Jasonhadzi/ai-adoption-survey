@@ -75,16 +75,18 @@ const base = {
   q5: ['cost', 'worry_ai'], q6: 'worry_ai',
   q7: { people: 'mostly', ai: 'complete' },
   q22: 'some', q23: '4-6', q24: 'some',
+  idp1: 'separate', idp2: ['entra'], idp4: 'one', idp5: ['erp', 'sheets'], idp6: 'onprem',
   q25: 'couldnt', q27: ['spreadsheets'],
   q29: 'cto', q30: 'finance', q31: 'yes', name: 'Alex Test', contact: 'alex@example.com',
 };
 const P = {
   connected: Object.assign({}, base, {
-    q8: 'connected', q9: ['crm', 'email'], q10: '3-5', q11: 'yes',
+    q8: 'connected', q9: ['crm', 'email'], q10: '3-5', idp8: ['builtin', 'built'], q11: 'yes',
     q12: '3-5', q13: ['perapp', 'review'], q14: 'allornone', q15: 'yes', q16: 'never',
     q19: ['refused', 'keptaway', 'delayed', 'deal'], q20: ['leak'],
     q21: 'Sales wanted the CRM bot on all client records, "every" account.\nOur CTO said no, so we limited it to two reps.',
     q26: 'no', q27: ['spreadsheets', 'ai_bought'], q28: 'Built an internal AI proxy, about $20k a year',
+    idp1: 'one', idp2: ['okta', 'other'], idp2o: 'Keycloak', idp3: 'manual', idp4: 'team', idp5: ['crm', 'db'], idp6: 'cloud', idp7: ['personal', 'keys'],
   }),
   paste: Object.assign({}, base, {
     q1: 'ceo', q2: '11-49', q3: 'accounting', q5: ['legal'],
@@ -112,10 +114,10 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
 (async () => {
   // ===== 1. Paths =====
   const EXPECT = {
-    connected: ['About you and your company', 'AI at your company', 'What slowed AI down, if anything', 'Where things stand', 'Your connected AI tools', 'The most recent AI tool you connected', 'Your AI tools over time', 'The last 12 months', 'One recent example', 'Access for people', 'Keeping track of access', 'Last few'],
-    paste: ['About you and your company', 'AI at your company', 'What slowed AI down, if anything', 'Where things stand', 'Copying and pasting into AI', 'The last 12 months', 'One recent example', 'Access for people', 'Keeping track of access', 'Last few'],
-    noaiYes: ['About you and your company', 'AI at your company', 'What slowed AI down, if anything', 'Where things stand', 'AI and company data', 'The last 12 months', 'One recent example', 'Access for people', 'Keeping track of access', 'Last few'],
-    noaiNo: ['About you and your company', 'AI at your company', 'What slowed AI down, if anything', 'Where things stand', 'AI and company data', 'Access for people', 'Keeping track of access', 'Last few'],
+    connected: ['About you and your company', 'AI at your company', 'What slowed AI down, if anything', 'Where things stand', 'Your connected AI tools', 'The most recent AI tool you connected', 'Your AI tools over time', 'The last 12 months', 'One recent example', 'Access for people', 'Logins and access systems', 'Your systems', 'Keeping track of access', 'Last few'],
+    paste: ['About you and your company', 'AI at your company', 'What slowed AI down, if anything', 'Where things stand', 'Copying and pasting into AI', 'The last 12 months', 'One recent example', 'Access for people', 'Logins and access systems', 'Your systems', 'Keeping track of access', 'Last few'],
+    noaiYes: ['About you and your company', 'AI at your company', 'What slowed AI down, if anything', 'Where things stand', 'AI and company data', 'The last 12 months', 'One recent example', 'Access for people', 'Logins and access systems', 'Your systems', 'Keeping track of access', 'Last few'],
+    noaiNo: ['About you and your company', 'AI at your company', 'What slowed AI down, if anything', 'Where things stand', 'AI and company data', 'Access for people', 'Logins and access systems', 'Your systems', 'Keeping track of access', 'Last few'],
   };
   EXPECT.unsure = EXPECT.noaiNo;
   const QSET = {
@@ -125,6 +127,9 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     noaiNo: [1, 2, 3, 4, 5, 7, 8, 18, 22, 23, 24, 25, 27, 29, 30, 31],
     unsure: [1, 2, 3, 4, 5, 7, 8, 18, 22, 23, 24, 25, 27, 28, 29, 30, 31],
   };
+  const IDP_ALL = ['idp8', 'idp1', 'idp2', 'idp2o', 'idp3', 'idp4', 'idp5', 'idp6', 'idp7'];
+  const IDP_BASIC = ['idp1', 'idp2', 'idp4', 'idp5', 'idp6'];
+  const IDPSET = { connected: IDP_ALL, paste: IDP_BASIC, noaiYes: IDP_BASIC, noaiNo: IDP_BASIC, unsure: IDP_BASIC };
   const PATHNAME = { connected: 'connected', paste: 'paste', noaiYes: 'noai', noaiNo: 'noai', unsure: 'noai' };
   const runs = {};
   for (const k of Object.keys(P)) {
@@ -137,7 +142,9 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     check(`${k}: one response sent`, r.t.sent.length === 1, r.t.sent.length);
     check(`${k}: thank-you shown`, r.t.heading() === 'Thank you!');
     const p = r.payload;
-    checkEq(`${k}: payload columns`, Object.keys(p).sort(), ['answers', 'completed_at', 'contact', 'duration_seconds', 'id', 'name', 'path', 'ref', 'source', 'survey_version', 'user_agent', 'wants_call']);
+    checkEq(`${k}: payload columns`, Object.keys(p).sort(), ['answers', 'completed_at', 'contact', 'duration_seconds', 'id', 'lang', 'name', 'path', 'ref', 'source', 'survey_version', 'user_agent', 'wants_call']);
+    checkEq(`${k}: language stored`, p.lang, 'en');
+    checkEq(`${k}: sign-in questions shown`, r.screens.flatMap((s) => s.qs).filter((q) => q.startsWith('idp')), IDPSET[k]);
     checkEq(`${k}: path`, p.path, PATHNAME[k]);
     checkEq(`${k}: source/ref`, [p.source, p.ref], ['cold', 'jane']);
     check(`${k}: id is a uuid`, /^[0-9a-f-]{36}$/.test(p.id), p.id);
@@ -146,6 +153,7 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     // stored answers = exactly the questions shown (+ derived q6/q13), with the persona's values
     const want = {};
     for (const n of QSET[k]) { const id = 'q' + n; if (P[k][id] !== undefined) want[id] = P[k][id]; }
+    for (const id of IDPSET[k]) want[id] = P[k][id];
     if (P[k].name) { want.name = P[k].name; want.contact = P[k].contact; }
     const rb = (P[k].q5 || []).filter((v) => SURVEY.REAL_BLOCKERS.includes(v));
     if (rb.length === 1) want.q6 = rb[0];
@@ -184,7 +192,7 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     r6.focus(); r6.click();
     check('Q6: focus stays on the radio just picked (keyboard users)', t.d.activeElement && t.d.activeElement.isConnected && t.d.activeElement.value === 'vendor', t.d.activeElement && t.d.activeElement.tagName);
     t.pick('q5', 'vendor'); // untick the chosen one
-    check('Q6 answer cleared when its blocker is unticked', !JSON.parse(t.w.localStorage.getItem('aiSurvey.v12.progress')).answers.q6);
+    check('Q6 answer cleared when its blocker is unticked', !JSON.parse(t.w.localStorage.getItem('aiSurvey.v13.progress')).answers.q6);
     t.pick('q5', 'nothing');
     checkEq('Q5 "Nothing" clears the rest', [...t.d.querySelectorAll('#block-q5 input:checked')].map((i) => i.value), ['nothing']);
     check('Q6 hidden after Nothing', !t.visibleQuestions().includes('q6'));
@@ -193,7 +201,7 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     t.pick('q5', 'unsure');
     checkEq('Q5 Not sure exclusive', [...t.d.querySelectorAll('#block-q5 input:checked')].map((i) => i.value), ['unsure']);
     t.pick('q5', 'cost'); t.next();
-    const st = JSON.parse(t.w.localStorage.getItem('aiSurvey.v12.progress'));
+    const st = JSON.parse(t.w.localStorage.getItem('aiSurvey.v13.progress'));
     checkEq('Q4 grid exclusives', st.answers.q4, { sales: ['uses', 'held'], finance: ['uses'], ops: ['held'], hr: ['dk'], eng: ['uses'] });
     // Q7 grid needs both rows
     t.grid('q7', 'people', 'complete'); t.pick('q8', 'connected'); t.next();
@@ -203,7 +211,9 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     t.grid('q7', 'ai', 'gaps'); t.next();
     t.pick('q9', 'unsure'); t.pick('q9', 'crm');
     checkEq('Q9 Not sure is exclusive', [...t.d.querySelectorAll('#block-q9 input:checked')].map((i) => i.value), ['crm']);
-    t.pick('q10', '1-2'); t.pick('q11', 'no'); t.next();
+    t.pick('q10', '1-2'); t.pick('idp8', 'unsure'); t.pick('idp8', 'chatbot');
+    checkEq('AI kinds: Not sure is exclusive', [...t.d.querySelectorAll('#block-idp8 input:checked')].map((i) => i.value), ['chatbot']);
+    t.pick('q11', 'no'); t.next();
     t.pick('q12', 'none');
     check('Q13 hidden when Q12 = None', !t.visibleQuestions().includes('q13'));
     t.pick('q12', '1-2');
@@ -226,12 +236,12 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     t.pick('q8', 'paste'); t.next();
     check('switch to paste -> paste screen', t.heading() === 'Copying and pasting into AI', t.heading());
     const b = Object.assign({}, P.paste, { q31: 'later' });
-    for (let i = 0; i < 12 && t.heading() !== 'Thank you!'; i++) {
+    for (let i = 0; i < 14 && t.heading() !== 'Thank you!'; i++) {
       if (t.heading() === 'The last 12 months') { /* keep the earlier answers */ } else if (t.heading() === 'One recent example') fillScreen(t, a); else fillScreen(t, b);
       t.next(); await t.settle();
     }
     const p = t.sent[0].body;
-    const stale = ['q9', 'q10', 'q11', 'q12', 'q13', 'q14', 'q15', 'q16'].filter((q) => q in p.answers);
+    const stale = ['q9', 'q10', 'idp8', 'q11', 'q12', 'q13', 'q14', 'q15', 'q16'].filter((q) => q in p.answers);
     checkEq('connected -> paste: no stale Part 3 answers stored', stale, []);
     checkEq('connected -> paste: path', p.path, 'paste');
     check('connected -> paste: kept Part 5 answers', eq(p.answers.q19, P.connected.q19));
@@ -244,7 +254,7 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     t.back(); t.pick('q12', '6+'); t.next();
     checkEq('Q12 None -> 6+: Q13 now required', t.errors(), ['q13']);
     t.pick('q13', 'central'); t.next();
-    for (let i = 0; i < 8 && t.heading() !== 'Thank you!'; i++) { fillScreen(t, a); t.next(); await t.settle(); }
+    for (let i = 0; i < 10 && t.heading() !== 'Thank you!'; i++) { fillScreen(t, a); t.next(); await t.settle(); }
     checkEq('Q12 None -> 6+: stored Q13 is the real answer', t.sent[0].body.answers.q13, ['central']);
   }
   {
@@ -256,7 +266,7 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     check('back to Q18 screen', t.heading() === 'AI and company data', t.heading());
     t.pick('q18', 'no'); t.next();
     check('Q18 no skips to people', t.heading() === 'Access for people', t.heading());
-    for (let i = 0; i < 5 && t.heading() !== 'Thank you!'; i++) { fillScreen(t, a); t.next(); await t.settle(); }
+    for (let i = 0; i < 7 && t.heading() !== 'Thank you!'; i++) { fillScreen(t, a); t.next(); await t.settle(); }
     const ans = t.sent[0].body.answers;
     checkEq('Q18 yes -> no: Part 5 answers dropped', ['q19', 'q20', 'q21'].filter((q) => q in ans), []);
   }
@@ -264,7 +274,7 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     // Q27 bought -> unticked: stale Q28 dropped
     const t = open({ config: DB }); t.start();
     const a = Object.assign({}, P.paste);
-    for (let i = 0; i < 8; i++) { fillScreen(t, a); t.next(); } // on tracking
+    for (let i = 0; i < 10; i++) { fillScreen(t, a); t.next(); } // on tracking
     check('on tracking screen', t.heading() === 'Keeping track of access', t.heading());
     t.pick('q25', 'days'); t.pick('q26', 'no'); t.pick('q27', 'ai_bought');
     check('Q28 appears after a purchase', t.visibleQuestions().includes('q28'));
@@ -288,7 +298,7 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     t.next(); checkEq('Q19/Q20 required', t.errors(), ['q19', 'q20']);
     fillScreen(t, P.paste); t.next();
     t.type('q21', '   '); t.next(); checkEq('Q21 whitespace does not count', t.errors(), ['q21']);
-    fillScreen(t, P.paste); t.next(); fillScreen(t, P.paste); t.next(); fillScreen(t, P.paste); t.next();
+    for (let i = 0; i < 5; i++) { fillScreen(t, P.paste); t.next(); }
     t.pick('q31', 'no'); t.next(); await t.settle();
     checkEq('Q29/Q30 required, name not required on No thanks', t.errors(), ['q29', 'q30']);
     t.pick('q31', 'later'); t.select('q29', 'ceo'); t.select('q30', 'none'); t.next();
@@ -299,37 +309,37 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
   // ===== 5. Storage =====
   {
     const t = open({ config: DB }); t.w.__fetchStatus = [503, 201]; t.start();
-    for (let i = 0; i < 9; i++) { fillScreen(t, P.paste); t.next(); await t.settle(); }
+    for (let i = 0; i < 11; i++) { fillScreen(t, P.paste); t.next(); await t.settle(); }
     check('on last screen', t.heading() === 'Last few', t.heading());
     fillScreen(t, P.paste); t.next(); await t.settle();
     check('failure: stays on form', t.heading() === 'Last few');
     check('failure: retry button', t.d.getElementById('next').textContent === 'Try sending again' && !t.d.getElementById('next').disabled);
     check('failure: message', /couldn't be sent/.test(t.d.getElementById('error-summary').textContent));
-    check('failure: progress kept', !!t.w.localStorage.getItem('aiSurvey.v12.progress'));
+    check('failure: progress kept', !!t.w.localStorage.getItem('aiSurvey.v13.progress'));
     t.next(); await t.settle();
     check('retry: sent and thanked', t.sent.length === 2 && t.heading() === 'Thank you!');
     check('retry: same id', t.sent[0].body.id === t.sent[1].body.id);
     const req = t.sent[1];
     checkEq('request url', req.url, 'https://abc.supabase.co/rest/v1/responses');
     checkEq('request headers', req.init.headers, { 'Content-Type': 'application/json', apikey: 'eyJanon.key', Prefer: 'return=minimal', Authorization: 'Bearer eyJanon.key' });
-    check('progress cleared after send', !t.w.localStorage.getItem('aiSurvey.v12.progress'));
-    check('done flag set', !!t.w.localStorage.getItem('aiSurvey.v12.submitted'));
+    check('progress cleared after send', !t.w.localStorage.getItem('aiSurvey.v13.progress'));
+    check('done flag set', !!t.w.localStorage.getItem('aiSurvey.v13.submitted'));
   }
   {
     const t = open({ config: Object.assign({}, DB, { supabaseAnonKey: 'sb_publishable_abc' }) }); t.start();
-    for (let i = 0; i < 9; i++) { fillScreen(t, P.paste); t.next(); await t.settle(); }
+    for (let i = 0; i < 11; i++) { fillScreen(t, P.paste); t.next(); await t.settle(); }
     fillScreen(t, P.paste); t.next(); await t.settle();
     checkEq('publishable key: apikey only', t.sent[0] && t.sent[0].init.headers, { 'Content-Type': 'application/json', apikey: 'sb_publishable_abc', Prefer: 'return=minimal' });
   }
   {
     const t = open({ config: DB }); t.w.__fetchStatus = [409]; t.start();
-    for (let i = 0; i < 10; i++) { fillScreen(t, P.paste); t.next(); await t.settle(); }
+    for (let i = 0; i < 12; i++) { fillScreen(t, P.paste); t.next(); await t.settle(); }
     check('409 (already saved) counts as success', t.heading() === 'Thank you!');
   }
   {
     // honeypot
     const t = open({ config: DB }); t.start();
-    for (let i = 0; i < 9; i++) { fillScreen(t, P.paste); t.next(); }
+    for (let i = 0; i < 11; i++) { fillScreen(t, P.paste); t.next(); }
     const hp = t.d.querySelector('input.hp');
     check('honeypot present, hidden from AT and tab order', hp && hp.getAttribute('aria-hidden') === 'true' && hp.getAttribute('tabindex') === '-1');
     hp.value = 'http://spam'; hp.dispatchEvent(new t.w.Event('input'));
@@ -341,7 +351,7 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     const t = open(); // real config.js (empty) = test mode
     check('test mode: welcome says so', /Test mode/.test(t.d.querySelector('.welcome').textContent));
     t.start();
-    for (let i = 0; i < 12 && t.heading() !== 'Thank you!'; i++) { fillScreen(t, P.connected); t.next(); await t.settle(); }
+    for (let i = 0; i < 14 && t.heading() !== 'Thank you!'; i++) { fillScreen(t, P.connected); t.next(); await t.settle(); }
     const list = t.localResponses();
     check('test mode: stored locally, nothing fetched', list.length === 1 && t.sent.length === 0);
     check('test mode: thank-you says browser only', /browser only/.test(t.d.querySelector('.done').textContent));
@@ -352,13 +362,13 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     const t1 = open({ config: DB, url: 'https://x.github.io/s/?src=friends' }); t1.start();
     for (let i = 0; i < 4; i++) { fillScreen(t1, P.connected); t1.next(); }
     t1.pick('q9', 'crm');
-    const storage = { 'aiSurvey.v12.progress': t1.w.localStorage.getItem('aiSurvey.v12.progress') };
+    const storage = { 'aiSurvey.v13.progress': t1.w.localStorage.getItem('aiSurvey.v13.progress') };
     const t2 = open({ config: DB, url: 'https://x.github.io/s/', storage });
     check('resume: lands on the same screen', t2.heading() === 'Your connected AI tools', t2.heading());
     check('resume: answer restored', t2.d.querySelector('#block-q9 input[value=crm]').checked);
-    for (let i = 0; i < 12 && t2.heading() !== 'Thank you!'; i++) { fillScreen(t2, P.connected); t2.next(); await t2.settle(); }
+    for (let i = 0; i < 14 && t2.heading() !== 'Thank you!'; i++) { fillScreen(t2, P.connected); t2.next(); await t2.settle(); }
     const p = t2.sent[0].body;
-    check('resume: same id and source kept', p.id === JSON.parse(storage['aiSurvey.v12.progress']).id && p.source === 'friends', [p.source]);
+    check('resume: same id and source kept', p.id === JSON.parse(storage['aiSurvey.v13.progress']).id && p.source === 'friends', [p.source]);
     checkEq('resume: Q9 not doubled', [...p.answers.q9].sort(), ['crm', 'email']);
   }
   {
@@ -450,7 +460,7 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     w.eval(fs.readFileSync(path.join(__dirname, '..', 'docs', 'questions.js'), 'utf8'));
     w.eval(fs.readFileSync(path.join(__dirname, '..', 'admin', 'score.js'), 'utf8'));
     w.eval(inline);
-    const cols = ['id', 'created_at', 'survey_version', 'path', 'source', 'ref', 'name', 'contact', 'wants_call', 'answers', 'duration_seconds', 'user_agent', 'completed_at'];
+    const cols = ['id', 'created_at', 'survey_version', 'path', 'source', 'ref', 'name', 'contact', 'wants_call', 'lang', 'answers', 'duration_seconds', 'user_agent', 'completed_at'];
     const cell = (v) => { const s = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const rowsIn = Object.values(runs).map((r) => r.payload);
     // one row whose JSON holds a literal newline too (pretty JSON), as some exports do
@@ -469,6 +479,12 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     check('admin: Q21 with quotes, commas and newline intact', stories.includes(P.connected.q21.trim()), stories);
     w.document.querySelector('[data-tab=results]').click();
     check('admin: results table rendered', w.document.querySelectorAll('tbody tr').length === rowsIn.length + 1);
+    const tableText = w.document.querySelector('table').textContent;
+    check('admin: sign-in summary shown', /SSO for most tools; Okta, Keycloak; access set by hand in each app/.test(tableText), tableText.slice(0, 400));
+    check('admin: systems summary shown', /A CRM, Our own databases or a data warehouse; Mostly in the cloud; AI kinds: built into software, home-built agents; AI uses: .*An API key or token; Run by: An in-house IT or security team/.test(tableText), tableText.slice(0, 600));
+    w.document.querySelector('[data-tab=summary]').click();
+    const sum = w.document.getElementById('view').textContent;
+    check('admin: summary has sign-in, systems and language', /How staff sign in/.test(sum) && /Okta/.test(sum) && /Where systems run/.test(sum) && /Language/.test(sum), sum.slice(-600));
     check('admin: CSV with a UTF-8 BOM (Excel re-save) still loads', (await loadCSV('﻿' + lines.join('\n'))) === (rowsIn.length + 1) + ' responses');
   }
 
@@ -487,10 +503,112 @@ const sorted = (a) => a.every((x, i) => i === 0 || a[i - 1] < x);
     check('progress bar does not shrink when Q18 = Yes', parseInt(after) >= parseInt(before), { before, after });
     // time estimate vs spec's 12 minutes
     const first = runs.connected.screens[0].progress.time;
-    check('first-screen time estimate matches the ~12 min the invite promises', /1[12] min/.test(first), first);
+    check('first-screen time estimate matches the ~14 min the invite promises', /1[3-5] min/.test(first), first);
     const t2 = open({ config: DB });
     check('main region is not aria-live (screen readers re-read whole screens)', !t2.d.getElementById('app').hasAttribute('aria-live'));
     check('spec definitions of "AI tool" and "agent" are shown somewhere', /takes actions on its own/i.test(fs.readFileSync(path.join(__dirname, '..', 'docs', 'questions.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', 'docs', 'app.js'), 'utf8')));
+  }
+
+  // ===== 8. Greek version =====
+  {
+    const I18N = require('../docs/i18n.js');
+    const EL = I18N.Q.el;
+    const GREEK = /[Ͱ-Ͽἀ-῿]/;
+    // Every question, option, row, column, screen and interface string has a Greek version.
+    const gaps = [];
+    for (const [id, q] of Object.entries(SURVEY.Q)) {
+      const tr = EL[id];
+      if (!tr || !tr.text) { gaps.push(id + '.text'); continue; }
+      if (q.help && !tr.help) gaps.push(id + '.help');
+      for (const key of ['options', 'rows', 'cols']) for (const o of q[key] || []) {
+        const t = tr[key] && tr[key][o.v];
+        if (t === undefined) gaps.push(`${id}.${key}.${o.v}`);
+        else if (o.sub && !(typeof t === 'object' && t.sub)) gaps.push(`${id}.${key}.${o.v}.sub`);
+      }
+      for (const key of ['options', 'rows', 'cols']) for (const v of Object.keys((tr && tr[key]) || {})) if (!(q[key] || []).some((o) => String(o.v) === v)) gaps.push(`${id}.${key}.${v} (no such code)`);
+    }
+    for (const sc of SURVEY.SCREENS) {
+      const tr = I18N.SCREENS.el[sc.id];
+      if (!tr || !tr.title) gaps.push('screen ' + sc.id);
+      else if (sc.intro && !tr.intro) gaps.push('screen ' + sc.id + '.intro');
+    }
+    for (const k of Object.keys(I18N.UI.en)) if (!(k in I18N.UI.el)) gaps.push('ui.' + k);
+    checkEq('Greek covers every question, option, screen and button', gaps, []);
+    const noGreek = Object.entries(EL).filter(([, tr]) => !GREEK.test(tr.text)).map(([id]) => id);
+    checkEq('every Greek question text is in Greek', noGreek, []);
+
+    // Taking the whole connected path in Greek from a ?lang=el link.
+    const t = open({ config: DB, url: 'https://example.github.io/survey/?src=f1&lang=el' });
+    check('lang=el: welcome in Greek', GREEK.test(t.d.querySelector('.welcome h1').textContent), t.d.querySelector('.welcome h1').textContent);
+    check('lang=el: page language set', t.d.documentElement.lang === 'el');
+    check('lang=el: switch offers English', t.d.querySelector('.welcome .lang-switch').textContent === 'English');
+    t.start();
+    const titles = [], latinOnly = [];
+    for (let i = 0; i < 20 && !t.d.querySelector('.done'); i++) {
+      titles.push(t.heading());
+      for (const n of t.d.querySelectorAll('#app h2, #app .qtext, #app .help, #app .intro, #app .btn')) if (n.textContent.trim() && !GREEK.test(n.textContent)) latinOnly.push(n.textContent.trim());
+      check('lang=el: progress in Greek on ' + t.heading(), /^Βήμα \d+ από \d+$/.test(t.progress().step) && /λεπτ/.test(t.progress().time), t.progress());
+      fillScreen(t, P.connected); t.next(); await t.settle();
+    }
+    checkEq('lang=el: same screens as English, in Greek', titles, SURVEY.SCREENS.filter((sc) => runs.connected.screens.some((x) => x.title === sc.title)).map((sc) => I18N.SCREENS.el[sc.id].title));
+    checkEq('lang=el: no English-only headings, questions or buttons', latinOnly, []);
+    check('lang=el: thank-you in Greek', t.d.querySelector('.done h1').textContent === 'Σας ευχαριστώ!');
+    const pe = t.sent[0].body;
+    checkEq('lang=el: language stored', pe.lang, 'el');
+    checkEq('lang=el: same answer codes as the English run', JSON.stringify(Object.keys(pe.answers).sort().map((k) => [k, k === 'q21' ? pe.answers[k] : pe.answers[k]])), JSON.stringify(Object.keys(runs.connected.payload.answers).sort().map((k) => [k, runs.connected.payload.answers[k]])));
+    checkEq('lang=el: same score as English', SCORING.score(pe.answers, {}).decision, SCORING.score(runs.connected.payload.answers, {}).decision);
+    checkEq('lang=el: source tag kept', pe.source, 'f1');
+  }
+  {
+    // A phone set to Greek opens in Greek; one set to English opens in English.
+    const g = open({ config: DB, languages: ['el-GR', 'en'] });
+    check('Greek phone opens in Greek', g.d.documentElement.lang === 'el' && /Ξεκινήστε/.test(g.d.querySelector('.welcome .btn.primary').textContent));
+    const e = open({ config: DB, languages: ['en-US'] });
+    check('English phone opens in English', e.d.documentElement.lang === 'en');
+    const l = open({ config: DB, languages: ['el-GR'], url: 'https://example.github.io/survey/?lang=en' });
+    check('?lang=en link wins over a Greek phone', l.d.documentElement.lang === 'en');
+  }
+  {
+    // Switching language mid-way keeps answers and changes the words.
+    const t = open({ config: DB }); t.start();
+    fillScreen(t, P.connected); t.next();
+    t.grid('q4', 'sales', 'uses');
+    t.click('#lang-top');
+    check('switch: heading now Greek', t.heading() === 'Το AI στην εταιρεία σας', t.heading());
+    check('switch: ticked answer still ticked', t.d.querySelector('#block-q4 input[name="f-q4-sales"][value="uses"]').checked);
+    check('switch: top button now offers English', t.d.getElementById('lang-top').textContent === 'English');
+    t.back();
+    check('switch: earlier answers kept', t.d.querySelector('#block-q1 input[value="cto"]').checked);
+    t.click('#lang-top');
+    check('switch back: English again', t.heading() === 'About you and your company');
+    t.click('#lang-top');
+    const saved = JSON.parse(t.w.localStorage.getItem('aiSurvey.v13.progress'));
+    checkEq('switch: language remembered on this device', saved.lang, 'el');
+  }
+
+  // ===== 9. Sign-in branch =====
+  {
+    const t = open({ config: DB }); t.start();
+    const a = Object.assign({}, P.connected);
+    for (let i = 0; i < 20 && t.heading() !== 'Logins and access systems'; i++) { fillScreen(t, a); t.next(); }
+    checkEq('sign-in: everyone sees how staff sign in, which systems, and who runs them', t.visibleQuestions(), ['idp1', 'idp2', 'idp4']);
+    t.pick('idp1', 'one');
+    checkEq('sign-in: SSO shows which systems and how access is set', t.visibleQuestions(), ['idp1', 'idp2', 'idp3', 'idp4']);
+    t.pick('idp2', 'other');
+    checkEq('sign-in: "Another one" asks which', t.visibleQuestions(), ['idp1', 'idp2', 'idp2o', 'idp3', 'idp4']);
+    check('sign-in: "Which other one?" is optional', t.d.querySelector('[data-opt="idp2o"]').textContent === ' (optional)');
+    t.pick('idp2', 'unsure');
+    checkEq('sign-in: Not sure clears the others', [...t.d.querySelectorAll('#block-idp2 input:checked')].map((i) => i.value), ['unsure']);
+    t.pick('idp3', 'auto'); t.pick('idp1', 'separate');
+    checkEq('sign-in: separate passwords hide how access is set', t.visibleQuestions(), ['idp1', 'idp2', 'idp4']);
+    t.pick('idp2', 'entra'); t.pick('idp2', 'none');
+    checkEq('sign-in: None of these clears the others', [...t.d.querySelectorAll('#block-idp2 input:checked')].map((i) => i.value), ['none']);
+    t.pick('idp4', 'outside'); t.next();
+    checkEq('systems: AI accounts asked on the connected path', t.visibleQuestions(), ['idp5', 'idp6', 'idp7']);
+    for (let i = 0; i < 6 && t.heading() !== 'Thank you!'; i++) { fillScreen(t, a); t.next(); await t.settle(); }
+    const ans = t.sent[0].body.answers;
+    checkEq('sign-in: hidden follow-ups not stored', ['idp2o', 'idp3'].filter((q) => q in ans), []);
+    checkEq('sign-in: stored values', [ans.idp1, ans.idp2, ans.idp4], ['separate', ['none'], 'outside']);
   }
 
   // ---------- report ----------
