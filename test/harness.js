@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '..', 'docs');
 
 function open({ config, url = 'https://example.github.io/survey/?src=friends', storage, languages } = {}) {
   const raw = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const scripts = [...raw.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
+  const scripts = [...raw.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1].split('?')[0]);
   const html = raw.replace(/<script src="[^"]+"><\/script>/g, '');
   const dom = new JSDOM(html, { url, runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window;
