@@ -7,7 +7,7 @@
   <title>Results</title>
   <style>
     body { font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; margin: 0; background: #f6f7fb; color: #161a23; }
-    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
+    .wrap { max-width: 1600px; margin: 0 auto; padding: 24px 16px 64px; }
     h1 { font-size: 24px; margin: 0 0 4px; }
     .muted { color: #5b6474; }
     .card { background: #fff; border: 1px solid #e2e6ee; border-radius: 12px; padding: 16px; margin-top: 16px; }
@@ -24,6 +24,12 @@
     details summary { cursor: pointer; color: #234be0; }
     pre { white-space: pre-wrap; font-size: 12px; }
     .bad { color: #b3261e; font-weight: 600; }
+    button:disabled { opacity: 0.45; cursor: default; }
+    .scroll { overflow-x: auto; }
+    table.results { min-width: 1400px; }
+    table.results td:nth-child(11), table.results td:nth-child(12) { min-width: 240px; }
+    table.results td:nth-child(2) { min-width: 120px; }
+    table.results td:nth-child(8) { min-width: 110px; }
   </style>
 </head>
 <body>
@@ -183,7 +189,7 @@
   function renderResults(v) {
     const order = { 'Interview now': 0, Maybe: 1, 'Not now': 2, 'No invite': 3 };
     const list = scored().sort((x, y) => (order[x.s.decision] - order[y.s.decision]) || (y.s.strongest - x.s.strongest) || (y.s.behaviour - x.s.behaviour) || (y.s.problem - x.s.problem) || (y.s.profile - x.s.profile));
-    v.innerHTML = `<table><thead><tr><th>Who</th><th>Decision</th><th>Behaviour</th><th>Problem</th><th>Profile</th><th>Parts</th><th>Path</th><th>A / B</th><th>Visibility</th><th>Confidence gap</th><th>Sign-in</th><th>Systems</th><th>Call</th><th>Source</th><th>Lang</th><th></th></tr></thead><tbody>` +
+    v.innerHTML = `<div class="scroll"><table class="results"><thead><tr><th>Who</th><th>Decision</th><th>Behaviour</th><th>Problem</th><th>Profile</th><th>Parts</th><th>Path</th><th>A / B</th><th>Visibility</th><th>Confidence gap</th><th>Sign-in</th><th>Systems</th><th>Call</th><th>Source</th><th>Lang</th><th></th></tr></thead><tbody>` +
       list.map(({ r, s }) => `<tr>
         <td>${esc(r.name || r.answers.name || '(no name)')}<br><span class="muted">${esc(r.contact || r.answers.contact || '')}</span></td>
         <td><span class="pill ${esc(s.decision.split(' ')[0])}">${esc(s.decision)}</span>${s.strongest ? ' <b>strongest</b>' : ''}<br><span class="muted">${esc(s.why.join(', '))}</span></td>
@@ -193,7 +199,7 @@
         <td>${esc(signin(r.answers))}</td><td>${esc(systems(r.answers))}</td>
         <td>${esc(s.wantsCall || '')}</td><td>${esc(r.source || '')}</td><td>${esc(r.lang || 'en')}</td>
         <td><details><summary>Answers</summary>${r.answers.q27 && r.answers.q27.includes('ai_bought') ? `<label><input type="checkbox" data-spend="${esc(r.id)}" ${spendNamed[r.id] ? 'checked' : ''}> Q28 names real AI-access spend</label>` : ''}<pre>${esc(JSON.stringify(r.answers, null, 1))}</pre></details></td>
-      </tr>`).join('') + '</tbody></table>';
+      </tr>`).join('') + '</tbody></table></div>';
     v.querySelectorAll('[data-spend]').forEach((i) => i.addEventListener('change', () => {
       spendNamed[i.dataset.spend] = i.checked; store.setItem(SPEND_KEY, JSON.stringify(spendNamed)); render();
     }));
